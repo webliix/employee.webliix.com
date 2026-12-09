@@ -9,20 +9,10 @@ import { EmployeeLoginPage } from "./pages/EmployeeLoginPage";
 import { RequirePermission } from "./components/RequirePermission";
 import { NotFound404Page } from "./components/NotFound404Page";
 import { routeRegistry } from "./routes/registry";
+import { BrandLoader } from "./components/common/BrandLoader";
 
 function PageLoader() {
-  return (
-    <Box
-      sx={{
-        display: "flex",
-        justifyContent: "center",
-        alignItems: "center",
-        minHeight: "50vh",
-      }}
-    >
-      <CircularProgress size={36} />
-    </Box>
-  );
+  return <BrandLoader message="Loading Webliix Workspace..." fullScreen />;
 }
 
 export function App() {

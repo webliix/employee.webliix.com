@@ -73,7 +73,7 @@ export function EmployeeDashboardSkeleton() {
         {/* Card 1: Duties Skeleton */}
         <Card
           sx={{
-            borderRadius: "3px",
+            borderRadius: "8px",
             bgcolor: "#ffffff",
             p: 3,
             border: "1px solid #f1f5f9",
@@ -85,18 +85,18 @@ export function EmployeeDashboardSkeleton() {
         >
           <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 2.5 }}>
             <Skeleton variant="text" width={90} height={28} sx={{ borderRadius: "2px" }} />
-            <Skeleton variant="rectangular" width={28} height={28} sx={{ borderRadius: "3px" }} />
+            <Skeleton variant="rectangular" width={28} height={28} sx={{ borderRadius: "8px" }} />
           </Box>
 
-          <Box sx={{ bgcolor: "#f8fafc", p: 2, borderRadius: "3px", mb: 2, border: "1px solid #f1f5f9" }}>
+          <Box sx={{ bgcolor: "#f8fafc", p: 2, borderRadius: "8px", mb: 2, border: "1px solid #f1f5f9" }}>
             <Skeleton variant="text" width={110} height={20} sx={{ mb: 1.5, borderRadius: "2px" }} />
-            <Skeleton variant="rectangular" height={54} sx={{ borderRadius: "3px", mb: 1 }} />
+            <Skeleton variant="rectangular" height={54} sx={{ borderRadius: "8px", mb: 1 }} />
             <Skeleton variant="text" width="90%" height={18} sx={{ borderRadius: "2px" }} />
           </Box>
 
-          <Box sx={{ bgcolor: "#f8fafc", p: 2, borderRadius: "3px", border: "1px solid #f1f5f9" }}>
+          <Box sx={{ bgcolor: "#f8fafc", p: 2, borderRadius: "8px", border: "1px solid #f1f5f9" }}>
             <Skeleton variant="text" width={120} height={20} sx={{ mb: 1.5, borderRadius: "2px" }} />
-            <Skeleton variant="rectangular" height={40} sx={{ borderRadius: "3px", mb: 1 }} />
+            <Skeleton variant="rectangular" height={40} sx={{ borderRadius: "8px", mb: 1 }} />
             <Skeleton variant="text" width="80%" height={18} sx={{ borderRadius: "2px" }} />
           </Box>
         </Card>
@@ -106,7 +106,7 @@ export function EmployeeDashboardSkeleton() {
           {/* Hours Card */}
           <Card
             sx={{
-              borderRadius: "3px",
+              borderRadius: "8px",
               bgcolor: "#ffffff",
               p: 3,
               border: "1px solid #f1f5f9",
@@ -115,16 +115,16 @@ export function EmployeeDashboardSkeleton() {
           >
             <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 1.5 }}>
               <Skeleton variant="text" width={100} height={24} sx={{ borderRadius: "2px" }} />
-              <Skeleton variant="rectangular" width={20} height={20} sx={{ borderRadius: "3px" }} />
+              <Skeleton variant="rectangular" width={20} height={20} sx={{ borderRadius: "8px" }} />
             </Box>
             <Skeleton variant="text" width={130} height={42} sx={{ mb: 2, borderRadius: "2px" }} />
-            <Skeleton variant="rectangular" height={70} sx={{ borderRadius: "3px" }} />
+            <Skeleton variant="rectangular" height={70} sx={{ borderRadius: "8px" }} />
           </Card>
 
           {/* Environments Card */}
           <Card
             sx={{
-              borderRadius: "3px",
+              borderRadius: "8px",
               bgcolor: "#ffffff",
               p: 3,
               border: "1px solid #f1f5f9",
@@ -133,7 +133,7 @@ export function EmployeeDashboardSkeleton() {
           >
             <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 2 }}>
               <Skeleton variant="text" width={90} height={24} sx={{ borderRadius: "2px" }} />
-              <Skeleton variant="rectangular" width={20} height={20} sx={{ borderRadius: "3px" }} />
+              <Skeleton variant="rectangular" width={20} height={20} sx={{ borderRadius: "8px" }} />
             </Box>
             <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <Box sx={{ display: "flex", flexDirection: "column", gap: 1.2 }}>
@@ -141,7 +141,7 @@ export function EmployeeDashboardSkeleton() {
                 <Skeleton variant="text" width={110} height={18} />
                 <Skeleton variant="text" width={80} height={18} />
               </Box>
-              <Skeleton variant="rectangular" width={110} height={70} sx={{ borderRadius: "3px" }} />
+              <Skeleton variant="rectangular" width={110} height={70} sx={{ borderRadius: "8px" }} />
             </Box>
           </Card>
         </Box>
@@ -149,7 +149,7 @@ export function EmployeeDashboardSkeleton() {
         {/* Card 4: Current Project Skeleton */}
         <Card
           sx={{
-            borderRadius: "3px",
+            borderRadius: "8px",
             bgcolor: "#ffffff",
             p: 3,
             border: "1px solid #f1f5f9",
@@ -171,7 +171,7 @@ export function EmployeeDashboardSkeleton() {
             </Box>
             <Box>
               <Skeleton variant="text" width={50} height={14} sx={{ mb: 0.5 }} />
-              <Skeleton variant="rectangular" width={80} height={22} sx={{ borderRadius: "3px" }} />
+              <Skeleton variant="rectangular" width={80} height={22} sx={{ borderRadius: "8px" }} />
             </Box>
             <Box>
               <Skeleton variant="text" width={80} height={14} sx={{ mb: 0.5 }} />
@@ -184,9 +184,9 @@ export function EmployeeDashboardSkeleton() {
           </Box>
 
           <Box sx={{ display: "flex", gap: 1, pt: 1, borderTop: "1px solid #f1f5f9" }}>
-            <Skeleton variant="rectangular" width={30} height={30} sx={{ borderRadius: "3px" }} />
-            <Skeleton variant="rectangular" width={30} height={30} sx={{ borderRadius: "3px" }} />
-            <Skeleton variant="rectangular" width={30} height={30} sx={{ borderRadius: "3px" }} />
+            <Skeleton variant="rectangular" width={30} height={30} sx={{ borderRadius: "8px" }} />
+            <Skeleton variant="rectangular" width={30} height={30} sx={{ borderRadius: "8px" }} />
+            <Skeleton variant="rectangular" width={30} height={30} sx={{ borderRadius: "8px" }} />
           </Box>
         </Card>
       </Box>
@@ -202,7 +202,7 @@ export function EmployeeDashboardSkeleton() {
         {/* Card 5: Schedule Table Skeleton */}
         <Card
           sx={{
-            borderRadius: "3px",
+            borderRadius: "8px",
             bgcolor: "#ffffff",
             p: 3,
             border: "1px solid #f1f5f9",
@@ -214,22 +214,22 @@ export function EmployeeDashboardSkeleton() {
               <Skeleton variant="text" width={160} height={28} sx={{ borderRadius: "2px" }} />
               <Skeleton variant="text" width={220} height={18} sx={{ borderRadius: "2px" }} />
             </Box>
-            <Skeleton variant="rectangular" width={110} height={36} sx={{ borderRadius: "3px" }} />
+            <Skeleton variant="rectangular" width={110} height={36} sx={{ borderRadius: "8px" }} />
           </Box>
 
-          <Skeleton variant="rectangular" height={56} sx={{ borderRadius: "3px", mb: 2.5 }} />
+          <Skeleton variant="rectangular" height={56} sx={{ borderRadius: "8px", mb: 2.5 }} />
 
           <Box sx={{ display: "flex", flexDirection: "column", gap: 1.5 }}>
-            <Skeleton variant="rectangular" height={42} sx={{ borderRadius: "3px" }} />
-            <Skeleton variant="rectangular" height={42} sx={{ borderRadius: "3px" }} />
-            <Skeleton variant="rectangular" height={42} sx={{ borderRadius: "3px" }} />
+            <Skeleton variant="rectangular" height={42} sx={{ borderRadius: "8px" }} />
+            <Skeleton variant="rectangular" height={42} sx={{ borderRadius: "8px" }} />
+            <Skeleton variant="rectangular" height={42} sx={{ borderRadius: "8px" }} />
           </Box>
         </Card>
 
         {/* Card 6: Team List Skeleton */}
         <Card
           sx={{
-            borderRadius: "3px",
+            borderRadius: "8px",
             bgcolor: "#ffffff",
             p: 3,
             border: "1px solid #f1f5f9",
@@ -243,7 +243,7 @@ export function EmployeeDashboardSkeleton() {
           <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
             {[1, 2, 3, 4].map((i) => (
               <Box key={i} sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
-                <Skeleton variant="rectangular" width={36} height={36} sx={{ borderRadius: "3px" }} />
+                <Skeleton variant="rectangular" width={36} height={36} sx={{ borderRadius: "8px" }} />
                 <Box sx={{ flex: 1 }}>
                   <Skeleton variant="text" width="60%" height={18} />
                   <Skeleton variant="text" width="40%" height={14} />

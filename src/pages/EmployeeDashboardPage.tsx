@@ -256,7 +256,7 @@ export function EmployeeDashboardPage() {
         <Alert
           severity={feedback.type}
           onClose={() => setFeedback(null)}
-          sx={{ borderRadius: "3px", fontWeight: 700 }}
+          sx={{ borderRadius: "8px", fontWeight: 700 }}
         >
           {feedback.message}
         </Alert>
@@ -274,7 +274,7 @@ export function EmployeeDashboardPage() {
         {/* CARD 1: DUTIES */}
         <Card
           sx={{
-            borderRadius: "3px",
+            borderRadius: "8px",
             bgcolor: "#ffffff",
             p: 3,
             border: "1px solid #f1f5f9",
@@ -293,7 +293,7 @@ export function EmployeeDashboardPage() {
               component={Link}
               to="/work-logs"
               size="small"
-              sx={{ bgcolor: "#f8fafc", color: "#64748b", borderRadius: "3px" }}
+              sx={{ bgcolor: "#f8fafc", color: "#64748b", borderRadius: "8px" }}
             >
               <EditOutlinedIcon fontSize="small" />
             </IconButton>
@@ -304,7 +304,7 @@ export function EmployeeDashboardPage() {
             sx={{
               bgcolor: "#f0f7ff",
               border: "1px solid #e0f0fe",
-              borderRadius: "3px",
+              borderRadius: "8px",
               p: 2.5,
               mb: 2.5,
             }}
@@ -314,7 +314,7 @@ export function EmployeeDashboardPage() {
                 sx={{
                   width: 28,
                   height: 28,
-                  borderRadius: "3px",
+                  borderRadius: "8px",
                   bgcolor: "#dbeafe",
                   color: "#2563eb",
                   display: "flex",
@@ -337,7 +337,7 @@ export function EmployeeDashboardPage() {
                   textDecoration: "none",
                   bgcolor: "#2563eb",
                   color: "#ffffff",
-                  borderRadius: "3px",
+                  borderRadius: "8px",
                   p: 2,
                   mb: 1.5,
                   display: "flex",
@@ -363,7 +363,7 @@ export function EmployeeDashboardPage() {
                 sx={{
                   bgcolor: "#ffffff",
                   border: "1px dashed #cbd5e1",
-                  borderRadius: "3px",
+                  borderRadius: "8px",
                   p: 2,
                   mb: 1.5,
                   textAlign: "center",
@@ -406,7 +406,7 @@ export function EmployeeDashboardPage() {
             sx={{
               bgcolor: "#f0fdf4",
               border: "1px solid #dcfce7",
-              borderRadius: "3px",
+              borderRadius: "8px",
               p: 2.5,
             }}
           >
@@ -415,7 +415,7 @@ export function EmployeeDashboardPage() {
                 sx={{
                   width: 28,
                   height: 28,
-                  borderRadius: "3px",
+                  borderRadius: "8px",
                   bgcolor: "#dcfce7",
                   color: "#16a34a",
                   display: "flex",
@@ -442,7 +442,7 @@ export function EmployeeDashboardPage() {
                   <Chip
                     label={`${log.hoursWorked || log.workUnits || 1}h`}
                     size="small"
-                    sx={{ bgcolor: "#dcfce7", color: "#16a34a", fontWeight: 800, height: 22, borderRadius: "3px" }}
+                    sx={{ bgcolor: "#dcfce7", color: "#16a34a", fontWeight: 800, height: 22, borderRadius: "8px" }}
                   />
                 </Box>
               ))
@@ -461,7 +461,7 @@ export function EmployeeDashboardPage() {
           {/* Real Hours Logged & Compensation Card (Only in ₹ Rupees) */}
           <Card
             sx={{
-              borderRadius: "3px",
+              borderRadius: "8px",
               bgcolor: "#ffffff",
               p: 3,
               border: "1px solid #f1f5f9",
@@ -476,7 +476,7 @@ export function EmployeeDashboardPage() {
                 </Typography>
                 <InfoOutlinedIcon sx={{ fontSize: 16, color: "#94a3b8" }} />
               </Box>
-              <IconButton component={Link} to="/work-logs" size="small" sx={{ borderRadius: "3px" }}>
+              <IconButton component={Link} to="/work-logs" size="small" sx={{ borderRadius: "8px" }}>
                 <MoreHorizIcon fontSize="small" sx={{ color: "#94a3b8" }} />
               </IconButton>
             </Box>
@@ -494,7 +494,7 @@ export function EmployeeDashboardPage() {
                   fontWeight: 800,
                   fontSize: "0.75rem",
                   height: 24,
-                  borderRadius: "3px",
+                  borderRadius: "8px",
                 }}
               />
             </Box>
@@ -517,7 +517,7 @@ export function EmployeeDashboardPage() {
                         width: "100%",
                         height: Math.max(8, item.hrs * 9),
                         bgcolor: item.hrs > 0 ? "#582be8" : "#e2e8f0",
-                        borderRadius: "3px",
+                        borderRadius: "8px",
                         transition: "height 0.3s ease",
                       }}
                     />
@@ -533,7 +533,7 @@ export function EmployeeDashboardPage() {
           {/* Allotted Project Environments Status Card */}
           <Card
             sx={{
-              borderRadius: "3px",
+              borderRadius: "8px",
               bgcolor: "#ffffff",
               p: 3,
               border: "1px solid #f1f5f9",
@@ -545,7 +545,7 @@ export function EmployeeDashboardPage() {
               <Typography variant="subtitle1" fontWeight={900} color="#0f172a">
                 Allotted Projects & Environments
               </Typography>
-              <IconButton component={Link} to="/projects" size="small" sx={{ borderRadius: "3px" }}>
+              <IconButton component={Link} to="/projects" size="small" sx={{ borderRadius: "8px" }}>
                 <MoreHorizIcon fontSize="small" sx={{ color: "#94a3b8" }} />
               </IconButton>
             </Box>
@@ -554,19 +554,19 @@ export function EmployeeDashboardPage() {
               {/* Status Legend */}
               <Box sx={{ display: "flex", flexDirection: "column", gap: 1.2 }}>
                 <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                  <Box sx={{ width: 8, height: 8, borderRadius: "3px", bgcolor: "#582be8" }} />
+                  <Box sx={{ width: 8, height: 8, borderRadius: "8px", bgcolor: "#582be8" }} />
                   <Typography variant="body2" fontWeight={700} color="#0f172a">
                     Active Projects: {activeProjectsCount}
                   </Typography>
                 </Box>
                 <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                  <Box sx={{ width: 8, height: 8, borderRadius: "3px", bgcolor: "#10b981" }} />
+                  <Box sx={{ width: 8, height: 8, borderRadius: "8px", bgcolor: "#10b981" }} />
                   <Typography variant="body2" fontWeight={700} color="#0f172a">
                     Delivered: {completedProjectsCount}
                   </Typography>
                 </Box>
                 <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
-                  <Box sx={{ width: 8, height: 8, borderRadius: "3px", bgcolor: "#94a3b8" }} />
+                  <Box sx={{ width: 8, height: 8, borderRadius: "8px", bgcolor: "#94a3b8" }} />
                   <Typography variant="body2" fontWeight={700} color="#0f172a">
                     Total Allotted: {totalProjectsCount}
                   </Typography>
@@ -581,7 +581,7 @@ export function EmployeeDashboardPage() {
                     py: 1.5,
                     bgcolor: "#f5f3ff",
                     border: "1px solid #ede9fe",
-                    borderRadius: "3px",
+                    borderRadius: "8px",
                     textAlign: "center",
                   }}
                 >
@@ -598,7 +598,7 @@ export function EmployeeDashboardPage() {
                     py: 1.5,
                     bgcolor: "#ecfdf5",
                     border: "1px solid #d1fae5",
-                    borderRadius: "3px",
+                    borderRadius: "8px",
                     textAlign: "center",
                   }}
                 >
@@ -617,7 +617,7 @@ export function EmployeeDashboardPage() {
         {/* CARD 4: CURRENT PROJECT */}
         <Card
           sx={{
-            borderRadius: "3px",
+            borderRadius: "8px",
             bgcolor: "#ffffff",
             p: 3,
             border: "1px solid #f1f5f9",
@@ -636,7 +636,7 @@ export function EmployeeDashboardPage() {
               component={Link}
               to="/projects"
               endIcon={<ChevronRightIcon sx={{ fontSize: 16 }} />}
-              sx={{ color: "#582be8", fontWeight: 800, textTransform: "none", fontSize: "0.82rem", p: 0, borderRadius: "3px" }}
+              sx={{ color: "#582be8", fontWeight: 800, textTransform: "none", fontSize: "0.82rem", p: 0, borderRadius: "8px" }}
             >
               See all
             </Button>
@@ -655,7 +655,7 @@ export function EmployeeDashboardPage() {
                       sx={{
                         width: 26,
                         height: 26,
-                        borderRadius: "3px",
+                        borderRadius: "8px",
                         bgcolor: "#f5f3ff",
                         color: "#582be8",
                         display: "flex",
@@ -684,7 +684,7 @@ export function EmployeeDashboardPage() {
                       color: currentProject.status === "COMPLETED" ? "#10b981" : "#582be8",
                       fontWeight: 800,
                       fontSize: "0.72rem",
-                      borderRadius: "3px",
+                      borderRadius: "8px",
                     }}
                   />
                 </Box>
@@ -715,7 +715,7 @@ export function EmployeeDashboardPage() {
                 </Typography>
                 {projectMembers.length > 0 ? (
                   <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
-                    <AvatarGroup max={4} sx={{ "& .MuiAvatar-root": { width: 30, height: 30, fontSize: "0.75rem", borderRadius: "3px" } }}>
+                    <AvatarGroup max={4} sx={{ "& .MuiAvatar-root": { width: 30, height: 30, fontSize: "0.75rem", borderRadius: "8px" } }}>
                       {projectMembers.map((m) => (
                         <Avatar key={m.id} sx={{ bgcolor: "#582be8" }}>
                           {(m.employeeName || "M")[0]}
@@ -778,7 +778,7 @@ export function EmployeeDashboardPage() {
         {/* CARD 5: REAL EMPLOYEE SCHEDULE & ATTENDANCE */}
         <Card
           sx={{
-            borderRadius: "3px",
+            borderRadius: "8px",
             bgcolor: "#ffffff",
             p: { xs: 2.5, sm: 3.5 },
             border: "1px solid #f1f5f9",
@@ -812,7 +812,7 @@ export function EmployeeDashboardPage() {
               sx={{
                 bgcolor: "#582be8",
                 color: "#ffffff",
-                borderRadius: "3px",
+                borderRadius: "8px",
                 px: 2.5,
                 py: 1,
                 fontSize: "0.82rem",
@@ -836,7 +836,7 @@ export function EmployeeDashboardPage() {
               gap: 2,
               bgcolor: "#f8fafc",
               p: 2,
-              borderRadius: "3px",
+              borderRadius: "8px",
               border: "1px solid #f1f5f9",
               mb: 3,
             }}
@@ -864,7 +864,7 @@ export function EmployeeDashboardPage() {
                 color="error"
                 disabled={clockLoading}
                 onClick={handleClockOut}
-                sx={{ borderRadius: "3px", fontWeight: 800, textTransform: "none", px: 2.5 }}
+                sx={{ borderRadius: "8px", fontWeight: 800, textTransform: "none", px: 2.5 }}
               >
                 {clockLoading ? "Clocking out..." : "Clock Out"}
               </Button>
@@ -875,7 +875,7 @@ export function EmployeeDashboardPage() {
                 onClick={handleClockIn}
                 sx={{
                   bgcolor: "#10b981",
-                  borderRadius: "3px",
+                  borderRadius: "8px",
                   fontWeight: 800,
                   textTransform: "none",
                   px: 2.5,
@@ -900,7 +900,7 @@ export function EmployeeDashboardPage() {
                     border: "1px solid #e2e8f0",
                     fontWeight: 800,
                     fontSize: "0.74rem",
-                    borderRadius: "3px",
+                    borderRadius: "8px",
                   }}
                 />
               ))}
@@ -948,7 +948,7 @@ export function EmployeeDashboardPage() {
                             color: rec.status === "PRESENT" ? "#10b981" : "#d97706",
                             fontWeight: 800,
                             fontSize: "0.72rem",
-                            borderRadius: "3px",
+                            borderRadius: "8px",
                           }}
                         />
                       </TableCell>
@@ -969,7 +969,7 @@ export function EmployeeDashboardPage() {
         {/* CARD 6: LIST EMPLOYEE / COLLABORATORS */}
         <Card
           sx={{
-            borderRadius: "3px",
+            borderRadius: "8px",
             bgcolor: "#ffffff",
             p: { xs: 2.5, sm: 3.5 },
             border: "1px solid #f1f5f9",
@@ -985,7 +985,7 @@ export function EmployeeDashboardPage() {
               component={Link}
               to="/projects"
               endIcon={<ChevronRightIcon sx={{ fontSize: 16 }} />}
-              sx={{ color: "#582be8", fontWeight: 800, textTransform: "none", fontSize: "0.82rem", p: 0, borderRadius: "3px" }}
+              sx={{ color: "#582be8", fontWeight: 800, textTransform: "none", fontSize: "0.82rem", p: 0, borderRadius: "8px" }}
             >
               Projects
             </Button>
@@ -1004,7 +1004,7 @@ export function EmployeeDashboardPage() {
                   }}
                 >
                   <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, minWidth: 0 }}>
-                    <Avatar sx={{ width: 36, height: 36, borderRadius: "3px", bgcolor: "#582be8", fontSize: "0.85rem" }}>
+                    <Avatar sx={{ width: 36, height: 36, borderRadius: "8px", bgcolor: "#582be8", fontSize: "0.85rem" }}>
                       {(emp.employeeName || "C")[0]}
                     </Avatar>
                     <Box sx={{ minWidth: 0 }}>
@@ -1038,11 +1038,11 @@ export function EmployeeDashboardPage() {
         onClose={() => setLeaveDialogOpen(false)}
         maxWidth="sm"
         fullWidth
-        PaperProps={{ sx: { borderRadius: "3px", p: 1 } }}
+        PaperProps={{ sx: { borderRadius: "8px", p: 1 } }}
       >
         <DialogTitle sx={{ fontWeight: 900, color: "#0f172a", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           Apply for Leave
-          <IconButton size="small" onClick={() => setLeaveDialogOpen(false)} sx={{ borderRadius: "3px" }}>
+          <IconButton size="small" onClick={() => setLeaveDialogOpen(false)} sx={{ borderRadius: "8px" }}>
             <CloseIcon fontSize="small" />
           </IconButton>
         </DialogTitle>
@@ -1055,7 +1055,7 @@ export function EmployeeDashboardPage() {
                 label="Leave Type"
                 value={leaveForm.leaveType}
                 onChange={(e) => setLeaveForm({ ...leaveForm, leaveType: e.target.value })}
-                sx={{ "& .MuiOutlinedInput-root": { borderRadius: "3px" } }}
+                sx={{ "& .MuiOutlinedInput-root": { borderRadius: "8px" } }}
               >
                 <MenuItem value="CASUAL">Casual Leave</MenuItem>
                 <MenuItem value="SICK">Sick Leave</MenuItem>
@@ -1070,7 +1070,7 @@ export function EmployeeDashboardPage() {
                 InputLabelProps={{ shrink: true }}
                 value={leaveForm.startDate}
                 onChange={(e) => setLeaveForm({ ...leaveForm, startDate: e.target.value })}
-                sx={{ "& .MuiOutlinedInput-root": { borderRadius: "3px" } }}
+                sx={{ "& .MuiOutlinedInput-root": { borderRadius: "8px" } }}
               />
             </Box>
 
@@ -1081,7 +1081,7 @@ export function EmployeeDashboardPage() {
               InputLabelProps={{ shrink: true }}
               value={leaveForm.endDate}
               onChange={(e) => setLeaveForm({ ...leaveForm, endDate: e.target.value })}
-              sx={{ mb: 2.5, "& .MuiOutlinedInput-root": { borderRadius: "3px" } }}
+              sx={{ mb: 2.5, "& .MuiOutlinedInput-root": { borderRadius: "8px" } }}
             />
 
             <TextField
@@ -1092,11 +1092,11 @@ export function EmployeeDashboardPage() {
               value={leaveForm.reason}
               onChange={(e) => setLeaveForm({ ...leaveForm, reason: e.target.value })}
               required
-              sx={{ "& .MuiOutlinedInput-root": { borderRadius: "3px" } }}
+              sx={{ "& .MuiOutlinedInput-root": { borderRadius: "8px" } }}
             />
           </DialogContent>
           <DialogActions sx={{ p: 2.5 }}>
-            <Button onClick={() => setLeaveDialogOpen(false)} sx={{ fontWeight: 700, textTransform: "none", color: "#64748b", borderRadius: "3px" }}>
+            <Button onClick={() => setLeaveDialogOpen(false)} sx={{ fontWeight: 700, textTransform: "none", color: "#64748b", borderRadius: "8px" }}>
               Cancel
             </Button>
             <Button
@@ -1105,7 +1105,7 @@ export function EmployeeDashboardPage() {
               disabled={submittingLeave}
               sx={{
                 bgcolor: "#582be8",
-                borderRadius: "3px",
+                borderRadius: "8px",
                 px: 3,
                 fontWeight: 800,
                 textTransform: "none",

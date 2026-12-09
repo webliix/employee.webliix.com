@@ -8,8 +8,13 @@ import TextField from "@mui/material/TextField";
 import Button from "@mui/material/Button";
 import Alert from "@mui/material/Alert";
 import InputAdornment from "@mui/material/InputAdornment";
+import IconButton from "@mui/material/IconButton";
+import Chip from "@mui/material/Chip";
 import EmailOutlinedIcon from "@mui/icons-material/EmailOutlined";
 import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
+import VisibilityOutlinedIcon from "@mui/icons-material/VisibilityOutlined";
+import VisibilityOffOutlinedIcon from "@mui/icons-material/VisibilityOffOutlined";
+import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import CircularProgress from "@mui/material/CircularProgress";
 import { tokens } from "../theme/tokens";
 import { useAuth } from "../auth/AuthProvider";
@@ -19,6 +24,7 @@ export function EmployeeLoginPage() {
   const { login } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -28,14 +34,14 @@ export function EmployeeLoginPage() {
     setLoading(true);
 
     try {
-      const res = await login(email, password);
+      const res = await login(email.trim(), password);
       if (res.success) {
         navigate(res.firstPath || "/dashboard");
       } else {
-        setError(res.error || "Failed to sign in. Please verify your credentials.");
+        setError(res.error || "Failed to sign in. Please verify your company credentials.");
       }
     } catch (err: any) {
-      setError(err?.message || "Invalid email or password. Please try again.");
+      setError(err?.message || "Invalid company email or password. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -48,94 +54,147 @@ export function EmployeeLoginPage() {
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        bgcolor: "#0f172a",
-        px: 2,
+        bgcolor: "#f8fafc",
+        px: { xs: 2, sm: 3 },
+        py: 4,
       }}
     >
       <Card
         sx={{
           maxWidth: 440,
           width: "100%",
-          p: 2,
-          borderRadius: `${tokens.borderRadius.xl}px`,
-          boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.5)",
+          borderRadius: "12px",
+          border: `1px solid ${tokens.colors.secondary[200]}`,
+          boxShadow: "0 10px 30px -10px rgba(15, 23, 42, 0.08)",
           bgcolor: "#ffffff",
+          p: { xs: 1, sm: 2 },
         }}
       >
-        <CardContent sx={{ display: "flex", flexDirection: "column", gap: 2.5 }}>
-          <Box sx={{ textAlign: "center", mb: 1 }}>
+        <CardContent sx={{ display: "flex", flexDirection: "column", gap: 3, p: { xs: 2.5, sm: 3.5 } }}>
+          <Box sx={{ textAlign: "center" }}>
             <Box
               component="img"
               src="https://res.cloudinary.com/vhth8clt/image/upload/v1788210409/logo.png"
               alt="Webliix"
-              sx={{ height: 48, mb: 1 }}
+              sx={{ height: 48, mx: "auto", mb: 2, objectFit: "contain" }}
             />
-            <Typography variant="h5" fontWeight={800} sx={{ color: tokens.colors.secondary[900] }}>
-              Employee Portal
+            <Box sx={{ display: "inline-flex", alignItems: "center", gap: 1, mb: 1.5 }}>
+              <Chip
+                label="Employee Portal"
+                size="small"
+                sx={{
+                  bgcolor: "#eef2ff",
+                  color: tokens.colors.primary.main,
+                  fontWeight: 700,
+                  fontSize: "0.6875rem",
+                  height: 24,
+                  borderRadius: "6px",
+                }}
+              />
+            </Box>
+            <Typography variant="h5" fontWeight={800} sx={{ color: tokens.colors.secondary[900], letterSpacing: "-0.02em" }}>
+              Your Webliix workspace
             </Typography>
-            <Typography variant="body2" sx={{ color: "#64748b" }}>
-              Sign in with your workspace credentials
+            <Typography variant="body2" sx={{ color: tokens.colors.secondary[500], mt: 0.75 }}>
+              Stay on top of your projects, tasks and daily work.
             </Typography>
           </Box>
 
-          {error && <Alert severity="error">{error}</Alert>}
+          {error && (
+            <Alert severity="error" sx={{ borderRadius: "8px", fontSize: "0.8125rem" }}>
+              {error}
+            </Alert>
+          )}
 
-          <Box component="form" onSubmit={handleSubmit} sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
-            <TextField
-              label="Company Email"
-              type="email"
-              fullWidth
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              InputProps={{
-                startAdornment: (
-                  <InputAdornment position="start">
-                    <EmailOutlinedIcon sx={{ color: "#94a3b8" }} />
-                  </InputAdornment>
-                ),
-              }}
-            />
+          <Box component="form" onSubmit={handleSubmit} sx={{ display: "flex", flexDirection: "column", gap: 2.5 }}>
+            <Box>
+              <Typography variant="caption" fontWeight={600} color={tokens.colors.secondary[700]} sx={{ mb: 0.75, display: "block" }}>
+                Company Email Address
+              </Typography>
+              <TextField
+                type="email"
+                fullWidth
+                required
+                autoFocus
+                placeholder="employee@webliix.com"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                InputProps={{
+                  startAdornment: (
+                    <InputAdornment position="start">
+                      <EmailOutlinedIcon sx={{ color: tokens.colors.secondary[400], fontSize: 20 }} />
+                    </InputAdornment>
+                  ),
+                }}
+              />
+            </Box>
 
-            <TextField
-              label="Password"
-              type="password"
-              fullWidth
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              InputProps={{
-                startAdornment: (
-                  <InputAdornment position="start">
-                    <LockOutlinedIcon sx={{ color: "#94a3b8" }} />
-                  </InputAdornment>
-                ),
-              }}
-            />
+            <Box>
+              <Typography variant="caption" fontWeight={600} color={tokens.colors.secondary[700]} sx={{ mb: 0.75, display: "block" }}>
+                Password
+              </Typography>
+              <TextField
+                type={showPassword ? "text" : "password"}
+                fullWidth
+                required
+                placeholder="••••••••"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                InputProps={{
+                  startAdornment: (
+                    <InputAdornment position="start">
+                      <LockOutlinedIcon sx={{ color: tokens.colors.secondary[400], fontSize: 20 }} />
+                    </InputAdornment>
+                  ),
+                  endAdornment: (
+                    <InputAdornment position="end">
+                      <IconButton
+                        size="small"
+                        onClick={() => setShowPassword(!showPassword)}
+                        edge="end"
+                        aria-label="toggle password visibility"
+                      >
+                        {showPassword ? (
+                          <VisibilityOffOutlinedIcon sx={{ fontSize: 18, color: tokens.colors.secondary[400] }} />
+                        ) : (
+                          <VisibilityOutlinedIcon sx={{ fontSize: 18, color: tokens.colors.secondary[400] }} />
+                        )}
+                      </IconButton>
+                    </InputAdornment>
+                  ),
+                }}
+              />
+            </Box>
 
             <Button
               type="submit"
               variant="contained"
               size="large"
               disabled={loading}
+              endIcon={!loading && <ArrowForwardIcon sx={{ fontSize: 18 }} />}
               sx={{
-                py: 1.5,
-                bgcolor: tokens.colors.primary[600],
+                py: 1.4,
+                mt: 0.5,
+                bgcolor: tokens.colors.primary.main,
                 fontWeight: 700,
-                textTransform: "none",
-                borderRadius: `${tokens.borderRadius.md}px`,
-                "&:hover": { bgcolor: tokens.colors.primary[700] },
+                fontSize: "0.9375rem",
+                borderRadius: "8px",
+                "&:hover": { bgcolor: tokens.colors.primary.dark },
               }}
             >
-              {loading ? <CircularProgress size={24} sx={{ color: "#fff" }} /> : "Sign In to Workspace"}
+              {loading ? <CircularProgress size={22} sx={{ color: "#ffffff" }} /> : "Sign In to Workspace"}
             </Button>
           </Box>
 
-          <Typography variant="caption" sx={{ color: "#94a3b8", textAlign: "center" }}>
-            Webliix Workspace • employee.webliix.com
-          </Typography>
+          <Box sx={{ textAlign: "center", pt: 1, borderTop: `1px solid ${tokens.colors.secondary[100]}` }}>
+            <Typography variant="caption" sx={{ color: tokens.colors.secondary[400], fontWeight: 500 }}>
+              Webliix Enterprise Operational Platform
+            </Typography>
+          </Box>
         </CardContent>
       </Card>
     </Box>
   );
 }
+
+export default EmployeeLoginPage;

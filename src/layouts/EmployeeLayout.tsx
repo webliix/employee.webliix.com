@@ -380,7 +380,7 @@ export function EmployeeLayout({ children }: Props) {
                       justifyContent: "flex-start",
                       px: 2,
                       py: 1.25,
-                      borderRadius: "3px",
+                      borderRadius: "8px",
                       color: active ? "#ffffff" : "#64748b",
                       bgcolor: active ? "#582be8" : "transparent",
                       fontWeight: active ? 800 : 600,
@@ -425,7 +425,7 @@ export function EmployeeLayout({ children }: Props) {
             justifyContent: "flex-start",
             px: 2,
             py: 1.2,
-            borderRadius: "3px",
+            borderRadius: "8px",
             color: location.pathname === "/profile" ? "#582be8" : "#64748b",
             bgcolor: location.pathname === "/profile" ? "#f5f3ff" : "transparent",
             fontWeight: 600,
@@ -446,7 +446,7 @@ export function EmployeeLayout({ children }: Props) {
             justifyContent: "flex-start",
             px: 2,
             py: 1.2,
-            borderRadius: "3px",
+            borderRadius: "8px",
             color: "#64748b",
             fontWeight: 600,
             fontSize: "0.88rem",
@@ -466,7 +466,7 @@ export function EmployeeLayout({ children }: Props) {
             justifyContent: "flex-start",
             px: 2,
             py: 1.2,
-            borderRadius: "3px",
+            borderRadius: "8px",
             color: location.pathname === "/tickets" ? "#582be8" : "#64748b",
             bgcolor: location.pathname === "/tickets" ? "#f5f3ff" : "transparent",
             fontWeight: 600,
@@ -489,7 +489,7 @@ export function EmployeeLayout({ children }: Props) {
             justifyContent: "flex-start",
             px: 2,
             py: 1.2,
-            borderRadius: "3px",
+            borderRadius: "8px",
             color: "#ef4444",
             fontWeight: 700,
             fontSize: "0.88rem",
@@ -540,7 +540,7 @@ export function EmployeeLayout({ children }: Props) {
         >
           {/* Left Title & Mobile Menu Button */}
           <Box sx={{ display: "flex", alignItems: "center", gap: 1, minWidth: 0, flex: 1 }}>
-            <IconButton onClick={() => setMobileOpen(true)} sx={{ display: { xs: "inline-flex", md: "none" }, p: 0.75, borderRadius: "3px" }}>
+            <IconButton onClick={() => setMobileOpen(true)} sx={{ display: { xs: "inline-flex", md: "none" }, p: 0.75, borderRadius: "8px" }}>
               <MenuIcon />
             </IconButton>
             <Typography
@@ -565,7 +565,7 @@ export function EmployeeLayout({ children }: Props) {
                 sx={{
                   width: 38,
                   height: 38,
-                  borderRadius: "3px",
+                  borderRadius: "8px",
                   border: "1px solid #f1f5f9",
                   bgcolor: "#ffffff",
                   color: "#64748b",
@@ -584,7 +584,7 @@ export function EmployeeLayout({ children }: Props) {
                 sx={{
                   width: 38,
                   height: 38,
-                  borderRadius: "3px",
+                  borderRadius: "8px",
                   border: "1px solid #f1f5f9",
                   bgcolor: "#ffffff",
                   color: "#64748b",
@@ -607,7 +607,7 @@ export function EmployeeLayout({ children }: Props) {
                 bgcolor: "#f5f3ff",
                 color: "#6d28d9",
                 border: "1px solid #ede9fe",
-                borderRadius: "3px",
+                borderRadius: "8px",
                 px: 1.8,
                 py: 0.85,
                 fontSize: "0.82rem",
@@ -627,7 +627,7 @@ export function EmployeeLayout({ children }: Props) {
               sx={{
                 bgcolor: "#582be8",
                 color: "#ffffff",
-                borderRadius: "3px",
+                borderRadius: "8px",
                 px: { xs: 1.25, sm: 2.25 },
                 py: 0.85,
                 fontSize: "0.82rem",
@@ -646,13 +646,13 @@ export function EmployeeLayout({ children }: Props) {
             {/* Profile Avatar & Menu */}
             <Button
               onClick={(e) => setAnchorEl(e.currentTarget)}
-              sx={{ textTransform: "none", color: "inherit", p: 0.5, minWidth: "auto", borderRadius: "3px" }}
+              sx={{ textTransform: "none", color: "inherit", p: 0.5, minWidth: "auto", borderRadius: "8px" }}
             >
               <Avatar
                 sx={{
                   width: 36,
                   height: 36,
-                  borderRadius: "3px",
+                  borderRadius: "8px",
                   bgcolor: "#582be8",
                   color: "#ffffff",
                   fontWeight: 800,
@@ -693,7 +693,7 @@ export function EmployeeLayout({ children }: Props) {
               width: 380,
               maxWidth: "92vw",
               maxHeight: 480,
-              borderRadius: "3px",
+              borderRadius: "8px",
               boxShadow: "0 20px 40px -10px rgba(0,0,0,0.12)",
               mt: 1.5,
               display: "flex",
@@ -802,7 +802,7 @@ export function EmployeeLayout({ children }: Props) {
         onClose={() => setRequestModalOpen(false)}
         maxWidth="sm"
         fullWidth
-        PaperProps={{ sx: { borderRadius: "3px", p: 1 } }}
+        PaperProps={{ sx: { borderRadius: "8px", p: 1 } }}
       >
         <DialogTitle sx={{ fontWeight: 900, color: "#0f172a", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           Add a request
@@ -813,7 +813,7 @@ export function EmployeeLayout({ children }: Props) {
         <form onSubmit={handleQuickRequestSubmit}>
           <DialogContent>
             {requestSuccess && (
-              <Alert severity="success" sx={{ mb: 2.5, borderRadius: "3px" }}>
+              <Alert severity="success" sx={{ mb: 2.5, borderRadius: "8px" }}>
                 {requestSuccess}
               </Alert>
             )}
@@ -834,7 +834,7 @@ export function EmployeeLayout({ children }: Props) {
                   onClick={() => setRequestType(item.type as any)}
                   sx={{
                     fontWeight: 800,
-                    borderRadius: "3px",
+                    borderRadius: "8px",
                     px: 1,
                     py: 2,
                     bgcolor: requestType === item.type ? "#582be8" : "#f1f5f9",
@@ -850,7 +850,7 @@ export function EmployeeLayout({ children }: Props) {
               value={requestTitle}
               onChange={(e) => setRequestTitle(e.target.value)}
               required
-              sx={{ mb: 2.5, "& .MuiOutlinedInput-root": { borderRadius: "3px" } }}
+              sx={{ mb: 2.5, "& .MuiOutlinedInput-root": { borderRadius: "8px" } }}
             />
 
             <TextField
@@ -861,11 +861,11 @@ export function EmployeeLayout({ children }: Props) {
               value={requestDesc}
               onChange={(e) => setRequestDesc(e.target.value)}
               required
-              sx={{ "& .MuiOutlinedInput-root": { borderRadius: "3px" } }}
+              sx={{ "& .MuiOutlinedInput-root": { borderRadius: "8px" } }}
             />
           </DialogContent>
           <DialogActions sx={{ p: 2.5 }}>
-            <Button onClick={() => setRequestModalOpen(false)} sx={{ fontWeight: 700, textTransform: "none", color: "#64748b", borderRadius: "3px" }}>
+            <Button onClick={() => setRequestModalOpen(false)} sx={{ fontWeight: 700, textTransform: "none", color: "#64748b", borderRadius: "8px" }}>
               Cancel
             </Button>
             <Button
@@ -874,7 +874,7 @@ export function EmployeeLayout({ children }: Props) {
               disabled={submittingRequest}
               sx={{
                 bgcolor: "#582be8",
-                borderRadius: "3px",
+                borderRadius: "8px",
                 px: 3,
                 fontWeight: 800,
                 textTransform: "none",
