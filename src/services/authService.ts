@@ -23,9 +23,33 @@ export interface EmployeeProfile {
   userId?: number;
 }
 
+export interface EmployeeSessionItem {
+  id: number;
+  sessionId: string;
+  portal: string;
+  deviceName: string;
+  browser: string;
+  os: string;
+  ipAddress: string;
+  loginAt: string;
+  lastActiveAt: string;
+  current: boolean;
+}
+
+export interface EmployeeLoginActivityItem {
+  id: number;
+  accountName: string;
+  action: string;
+  status: string;
+  ipAddress?: string;
+  browser?: string;
+  device?: string;
+  timestamp: string;
+}
+
 export const authService = {
   async login(email: string, password: string): Promise<any> {
-    const res = await http.post("/api/v1/auth/login", { email, password });
+    const res = await http.post("/api/v1/auth/login", { email, password, portal: "EMPLOYEE" });
     const data = res.data?.data || res.data;
     if (data?.accessToken) {
       localStorage.setItem("employee_token", data.accessToken);
@@ -54,5 +78,32 @@ export const authService = {
   async fetchMyEmployeeProfile(): Promise<EmployeeProfile> {
     const res = await http.get("/api/v1/employee/me");
     return res.data?.data;
+  },
+
+  async getActiveSessions(): Promise<EmployeeSessionItem[]> {
+    try {
+      const res = await http.get("/api/v1/auth/sessions");
+      return res.data?.data ?? [];
+    } catch {
+      return [];
+    }
+  },
+
+  async revokeSession(sessionRowId: number): Promise<void> {
+    await http.delete(`/api/v1/auth/sessions/${sessionRowId}`);
+  },
+
+  async revokeOtherSessions(): Promise<number> {
+    const res = await http.delete("/api/v1/auth/sessions/others");
+    return res.data?.data ?? 0;
+  },
+
+  async getLoginActivity(): Promise<EmployeeLoginActivityItem[]> {
+    try {
+      const res = await http.get("/api/v1/auth/login-activity");
+      return res.data?.data ?? [];
+    } catch {
+      return [];
+    }
   },
 };

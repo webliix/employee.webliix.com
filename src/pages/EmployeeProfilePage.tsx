@@ -30,9 +30,15 @@ import SearchIcon from "@mui/icons-material/Search";
 import StarsIcon from "@mui/icons-material/Stars";
 import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline";
 import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
+import DevicesOutlinedIcon from "@mui/icons-material/DevicesOutlined";
 
 import { tokens } from "../theme/tokens";
-import { authService, type EmployeeProfile } from "../services/authService";
+import {
+  authService,
+  type EmployeeProfile,
+  type EmployeeSessionItem,
+  type EmployeeLoginActivityItem,
+} from "../services/authService";
 import { useAuth } from "../auth/AuthProvider";
 import type { UserPermissionItem } from "../types/auth";
 import {
@@ -47,10 +53,27 @@ export function EmployeeProfilePage() {
   const [roles, setRoles] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [showSalary, setShowSalary] = useState(false);
+  const [sessions, setSessions] = useState<EmployeeSessionItem[]>([]);
+  const [loginActivity, setLoginActivity] = useState<EmployeeLoginActivityItem[]>([]);
+  const [loadingSessions, setLoadingSessions] = useState(false);
   
   // Search and filter inside the profile page
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("ALL");
+
+  const loadSessionData = async () => {
+    setLoadingSessions(true);
+    try {
+      const [sessList, actList] = await Promise.all([
+        authService.getActiveSessions(),
+        authService.getLoginActivity(),
+      ]);
+      setSessions(sessList);
+      setLoginActivity(actList);
+    } finally {
+      setLoadingSessions(false);
+    }
+  };
 
   useEffect(() => {
     async function loadProfile() {
@@ -71,6 +94,7 @@ export function EmployeeProfilePage() {
       }
     }
     loadProfile();
+    loadSessionData();
   }, []);
 
   const enrichedPermissions = useMemo(() => {
@@ -278,7 +302,122 @@ export function EmployeeProfilePage() {
         </CardContent>
       </Card>
 
-      
+      {/* Active Sessions & Login Activity */}
+      <Card sx={{ borderRadius: `${tokens.borderRadius.lg}px`, border: `1px solid ${tokens.colors.secondary[200]}` }}>
+        <CardContent sx={{ p: 3 }}>
+          <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 1.5, mb: 2 }}>
+            <Box sx={{ display: "flex", alignItems: "center", gap: 1.25 }}>
+              <DevicesOutlinedIcon sx={{ color: tokens.colors.primary[600] }} />
+              <Box>
+                <Typography variant="h6" fontWeight={800}>
+                  Active Sessions &amp; Login History
+                </Typography>
+                <Typography variant="caption" color="text.secondary">
+                  Verified session status and authentication events for your staff account
+                </Typography>
+              </Box>
+            </Box>
+            <Box sx={{ display: "flex", gap: 1 }}>
+              <Button size="small" variant="outlined" onClick={loadSessionData} disabled={loadingSessions}>
+                {loadingSessions ? "Checking..." : "Refresh Sessions"}
+              </Button>
+              {sessions.some((s) => !s.current) && (
+                <Button
+                  size="small"
+                  color="error"
+                  variant="outlined"
+                  onClick={async () => {
+                    await authService.revokeOtherSessions();
+                    loadSessionData();
+                  }}
+                >
+                  Sign Out Others
+                </Button>
+              )}
+            </Box>
+          </Box>
+
+          <Divider sx={{ mb: 2 }} />
+
+          {sessions.length === 0 ? (
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+              No tracked active sessions recorded yet.
+            </Typography>
+          ) : (
+            <Box sx={{ display: "grid", gap: 1.5, mb: 3 }}>
+              {sessions.map((s) => (
+                <Box
+                  key={s.id}
+                  sx={{
+                    p: 1.75,
+                    borderRadius: "8px",
+                    border: "1px solid #e2e8f0",
+                    bgcolor: s.current ? "#f0fdf4" : "#f8fafc",
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    flexWrap: "wrap",
+                    gap: 1.5,
+                  }}
+                >
+                  <Box>
+                    <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap" }}>
+                      <Typography variant="body2" fontWeight={700}>
+                        {s.deviceName || "Desktop"} ({s.os}) — {s.browser}
+                      </Typography>
+                      <Chip label={s.portal || "EMPLOYEE"} size="small" variant="outlined" sx={{ height: 20, fontWeight: 700 }} />
+                      {s.current && <Chip label="CURRENT" size="small" color="success" sx={{ height: 20, fontWeight: 700 }} />}
+                    </Box>
+                    <Typography variant="caption" color="text.secondary">
+                      IP: {s.ipAddress} • Active {new Date(s.lastActiveAt).toLocaleString()}
+                    </Typography>
+                  </Box>
+                  {!s.current && (
+                    <Button
+                      size="small"
+                      color="error"
+                      onClick={async () => {
+                        await authService.revokeSession(s.id);
+                        loadSessionData();
+                      }}
+                    >
+                      Revoke
+                    </Button>
+                  )}
+                </Box>
+              ))}
+            </Box>
+          )}
+
+          {loginActivity.length > 0 && (
+            <Box>
+              <Typography variant="subtitle2" fontWeight={700} sx={{ mb: 1 }}>
+                Recent Login Activity
+              </Typography>
+              <Box sx={{ display: "grid", gap: 1 }}>
+                {loginActivity.slice(0, 6).map((act) => (
+                  <Box key={act.id} sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", py: 0.75, borderBottom: "1px solid #f1f5f9" }}>
+                    <Box>
+                      <Typography variant="caption" fontWeight={700} display="block">
+                        {act.browser || "Browser"} • {act.ipAddress || "Unknown IP"}
+                      </Typography>
+                      <Typography variant="caption" color="text.secondary">
+                        {new Date(act.timestamp).toLocaleString()}
+                      </Typography>
+                    </Box>
+                    <Chip
+                      label={act.status}
+                      size="small"
+                      color={act.status === "SUCCESS" ? "success" : "error"}
+                      sx={{ height: 20, fontSize: "0.7rem", fontWeight: 700 }}
+                    />
+                  </Box>
+                ))}
+              </Box>
+            </Box>
+          )}
+        </CardContent>
+      </Card>
     </Box>
   );
 }

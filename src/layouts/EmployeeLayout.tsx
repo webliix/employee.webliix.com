@@ -109,11 +109,12 @@ export function EmployeeLayout({ children }: Props) {
     }
   };
 
-  // Load unread and pending counts once on mount without background polling loops
+  // Load unread and pending counts on mount and whenever authenticated user changes
   useEffect(() => {
+    if (!user) return;
     loadUnreadCount();
     loadPendingCounts();
-  }, []);
+  }, [user?.id, user?.email]);
 
   // Live WebSocket Real-time Notifications & Ticket Alerts
   const [liveToast, setLiveToast] = useState<{ title: string; message: string; ticketId?: number } | null>(null);
@@ -597,11 +598,10 @@ export function EmployeeLayout({ children }: Props) {
               </IconButton>
             </Tooltip>
 
-            {/* "3 Important message" Lavender Pill */}
             <Button
               component={Link}
               to="/notifications"
-              startIcon={<ChatBubbleOutlineIcon sx={{ fontSize: 18 }} />}
+              startIcon={<ChatBubbleOutlineIcon sx={{ color: "#6d28d9", fontSize: 18 }} />}
               sx={{
                 display: { xs: "none", md: "inline-flex" },
                 bgcolor: "#f5f3ff",
@@ -616,7 +616,7 @@ export function EmployeeLayout({ children }: Props) {
                 "&:hover": { bgcolor: "#ede9fe" },
               }}
             >
-              {unreadCount > 0 ? `${unreadCount} Important message` : "3 Important message"}
+              {unreadCount > 0 ? `${unreadCount} Unread notification${unreadCount === 1 ? "" : "s"}` : "Notifications"}
             </Button>
 
             {/* "+ Add a request" Purple Button */}
