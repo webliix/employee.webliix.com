@@ -529,8 +529,6 @@ export function EmployeeAttendanceLeavePage() {
               <MenuItem value="CASUAL">Casual Leave</MenuItem>
               <MenuItem value="SICK">Sick / Medical Leave</MenuItem>
               <MenuItem value="ANNUAL">Annual Leave / Vacation</MenuItem>
-              <MenuItem value="MATERNITY">Maternity Leave</MenuItem>
-              <MenuItem value="PATERNITY">Paternity Leave</MenuItem>
               <MenuItem value="UNPAID">Unpaid Leave</MenuItem>
             </TextField>
 

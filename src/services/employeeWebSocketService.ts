@@ -27,12 +27,17 @@ class EmployeeWebSocketService {
     }
 
     try {
-      const isHttps = window.location.protocol === "https:";
-      const protocol = isHttps ? "wss:" : "ws:";
-      const host = window.location.host;
-      
-      // Try native websocket endpoint first, compatible with Spring Boot @EnableWebSocketMessageBroker
-      const wsUrl = `${protocol}//${host}/ws/websocket`;
+      const configuredApi = (import.meta as any).env?.VITE_API_BASE_URL;
+      let wsUrl = "";
+      if (configuredApi) {
+        const parsed = new URL(configuredApi);
+        const wsProto = parsed.protocol === "https:" ? "wss:" : "ws:";
+        wsUrl = `${wsProto}//${parsed.host}/ws/websocket`;
+      } else {
+        const isHttps = window.location.protocol === "https:";
+        const protocol = isHttps ? "wss:" : "ws:";
+        wsUrl = `${protocol}//${window.location.host}/ws/websocket`;
+      }
 
       this.socket = new WebSocket(wsUrl);
 

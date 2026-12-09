@@ -29,16 +29,19 @@ import FileDownloadOutlinedIcon from "@mui/icons-material/FileDownloadOutlined";
 import { http } from "../../../services/http";
 import { tokens } from "../../../theme/tokens";
 import { Can } from "../../../components/Can";
+import { formatPortalCurrency } from "../../../utils/currency";
 
 export interface ExpenseItem {
   id: number;
   expenseNumber: string;
+  title?: string;
   category: string;
   amount: number;
   expenseDate: string;
   status: string;
   paymentMethod?: string;
   description?: string;
+  vendor?: string;
   vendorName?: string;
   createdBy?: string;
 }
@@ -95,10 +98,11 @@ export function ExpensesPage() {
     setSubmitting(true);
     try {
       await http.post("/api/v1/expenses", {
+        title: createVendor ? `${createCategory} - ${createVendor}` : createCategory,
         category: createCategory,
         amount: Number(createAmount),
         expenseDate: createDate,
-        vendorName: createVendor,
+        vendor: createVendor,
         description: createDesc,
       });
       setOpenCreate(false);
@@ -107,7 +111,7 @@ export function ExpensesPage() {
       setCreateDesc("");
       fetchExpenses();
     } catch (err: any) {
-      alert(err?.response?.data?.message || "Failed to record expense");
+      setError(err?.response?.data?.message || "Failed to record expense");
     } finally {
       setSubmitting(false);
     }
@@ -115,30 +119,28 @@ export function ExpensesPage() {
 
   const handleApprove = async (id: number) => {
     try {
-      await http.post(`/api/v1/expenses/${id}/approve`);
+      await http.patch(`/api/v1/expenses/${id}/status`, { status: "APPROVED" });
       fetchExpenses();
     } catch (err: any) {
-      alert(err?.response?.data?.message || "Approval failed");
+      setError(err?.response?.data?.message || "Approval failed");
     }
   };
 
   const handleReject = async (id: number) => {
-    const reason = prompt("Enter rejection reason:");
-    if (!reason) return;
     try {
-      await http.post(`/api/v1/expenses/${id}/reject`, { reason });
+      await http.patch(`/api/v1/expenses/${id}/status`, { status: "REJECTED" });
       fetchExpenses();
     } catch (err: any) {
-      alert(err?.response?.data?.message || "Rejection failed");
+      setError(err?.response?.data?.message || "Rejection failed");
     }
   };
 
   const handlePay = async (id: number) => {
     try {
-      await http.post(`/api/v1/expenses/${id}/pay`, { paymentMethod: "BANK_TRANSFER" });
+      await http.patch(`/api/v1/expenses/${id}/status`, { status: "PAID" });
       fetchExpenses();
     } catch (err: any) {
-      alert(err?.response?.data?.message || "Mark as paid failed");
+      setError(err?.response?.data?.message || "Mark as paid failed");
     }
   };
 
@@ -148,7 +150,7 @@ export function ExpensesPage() {
       await http.delete(`/api/v1/expenses/${id}`);
       fetchExpenses();
     } catch (err: any) {
-      alert(err?.response?.data?.message || "Delete failed");
+      setError(err?.response?.data?.message || "Delete failed");
     }
   };
 
@@ -270,7 +272,7 @@ export function ExpensesPage() {
                     </TableCell>
                     <TableCell sx={{ maxWidth: 260 }}>
                       <Typography variant="body2" fontWeight={600} noWrap>
-                        {row.vendorName || "General"}
+                        {row.vendor || row.vendorName || row.title || "General"}
                       </Typography>
                       {row.description && (
                         <Typography variant="caption" sx={{ color: "#64748b" }} noWrap display="block">
@@ -279,7 +281,7 @@ export function ExpensesPage() {
                       )}
                     </TableCell>
                     <TableCell sx={{ fontWeight: 800 }}>
-                      ${Number(row.amount || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                      {formatPortalCurrency(row.amount || 0, "INR")}
                     </TableCell>
                     <TableCell>{getStatusChip(row.status)}</TableCell>
                     <TableCell sx={{ textAlign: "right", whiteSpace: "nowrap" }}>
@@ -361,16 +363,18 @@ export function ExpensesPage() {
             fullWidth
             required
           >
-            <MenuItem value="TRAVEL">Travel & Transport</MenuItem>
-            <MenuItem value="MEALS">Meals & Entertainment</MenuItem>
-            <MenuItem value="SOFTWARE">Software & Tools</MenuItem>
-            <MenuItem value="OFFICE_SUPPLIES">Office Supplies</MenuItem>
-            <MenuItem value="EQUIPMENT">Equipment & Hardware</MenuItem>
+            <MenuItem value="TRAVEL">Travel &amp; Transport</MenuItem>
+            <MenuItem value="HOSTING">Hosting &amp; Cloud</MenuItem>
+            <MenuItem value="SOFTWARE">Software &amp; Tools</MenuItem>
+            <MenuItem value="MARKETING">Marketing</MenuItem>
+            <MenuItem value="OFFICE">Office Supplies</MenuItem>
+            <MenuItem value="HARDWARE">Equipment &amp; Hardware</MenuItem>
+            <MenuItem value="SALARY">Salary</MenuItem>
             <MenuItem value="OTHER">Other</MenuItem>
           </TextField>
 
           <TextField
-            label="Amount (USD)"
+            label="Amount (INR)"
             type="number"
             value={createAmount}
             onChange={(e) => setCreateAmount(e.target.value)}

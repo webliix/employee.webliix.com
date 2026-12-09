@@ -240,7 +240,8 @@ export function EmployeeTicketsPage() {
                   </Typography>
                 ) : (
                   comments.map((c) => {
-                    const isMe = c.commentedBy === `${user?.firstName} ${user?.lastName || ""}` || c.commentedBy === user?.email;
+                    const fullName = `${user?.firstName || ""} ${user?.lastName || ""}`.trim();
+                    const isMe = (c.commentedBy && fullName && c.commentedBy.trim() === fullName) || c.commentedBy === user?.email;
                     return (
                       <Box
                         key={c.id}

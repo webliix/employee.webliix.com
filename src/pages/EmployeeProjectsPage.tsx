@@ -51,6 +51,7 @@ import {
   type ProjectComment,
   type ProjectWorkLog,
 } from "../services/projectApi";
+import { formatPortalCurrency } from "../utils/currency";
 
 export function EmployeeProjectsPage() {
   const navigate = useNavigate();
@@ -525,7 +526,6 @@ export function EmployeeProjectsPage() {
                   <MenuItem value="NOT_STARTED">Not Started</MenuItem>
                   <MenuItem value="IN_PROGRESS">In Progress</MenuItem>
                   <MenuItem value="TESTING">Testing / QA</MenuItem>
-                  <MenuItem value="UNDER_REVIEW">Under Client Review</MenuItem>
                   <MenuItem value="COMPLETED">Completed</MenuItem>
                   <MenuItem value="ON_HOLD">On Hold</MenuItem>
                 </Select>
@@ -572,9 +572,10 @@ export function EmployeeProjectsPage() {
                   </Typography>
                 </Box>
                 <Chip
-                  label={`Total Added: ₹${projectWorkLogs
-                    .reduce((sum, item) => sum + (Number(item.workCost) || 0), 0)
-                    .toLocaleString()}`}
+                  label={`Total Added: ${formatPortalCurrency(
+                    projectWorkLogs.reduce((sum, item) => sum + (Number(item.workCost) || 0), 0),
+                    updateProject?.currency || billingSummary?.currency
+                  )}`}
                   color="primary"
                   variant="outlined"
                   sx={{ fontWeight: 700 }}
@@ -899,25 +900,25 @@ export function EmployeeProjectsPage() {
                     <Box sx={{ p: 2, borderRadius: `${tokens.borderRadius.sm}px`, bgcolor: tokens.colors.secondary[50], border: `1px solid ${tokens.colors.secondary[200]}` }}>
                       <Typography variant="caption" color="text.secondary" fontWeight={700}>CONTRACT BUDGET</Typography>
                       <Typography variant="h6" fontWeight={800}>
-                        {billingSummary.budget ? `₹${billingSummary.budget.toLocaleString()}` : "Custom"}
+                        {billingSummary.budget ? formatPortalCurrency(billingSummary.budget, billingSummary.currency || updateProject?.currency) : "Custom"}
                       </Typography>
                     </Box>
                     <Box sx={{ p: 2, borderRadius: `${tokens.borderRadius.sm}px`, bgcolor: tokens.colors.primary[50], border: `1px solid ${tokens.colors.primary[100]}` }}>
                       <Typography variant="caption" color={tokens.colors.primary[700]} fontWeight={700}>TOTAL BILLED</Typography>
                       <Typography variant="h6" fontWeight={800} color={tokens.colors.primary.main}>
-                        ₹{(billingSummary.totalBilled || 0).toLocaleString()}
+                        {formatPortalCurrency(billingSummary.totalBilled || 0, billingSummary.currency || updateProject?.currency)}
                       </Typography>
                     </Box>
                     <Box sx={{ p: 2, borderRadius: `${tokens.borderRadius.sm}px`, bgcolor: tokens.colors.success[50], border: `1px solid ${tokens.colors.success[100]}` }}>
                       <Typography variant="caption" color={tokens.colors.success[700]} fontWeight={700}>TOTAL PAID</Typography>
                       <Typography variant="h6" fontWeight={800} color={tokens.colors.success[700]}>
-                        ₹{(billingSummary.totalPaid || 0).toLocaleString()}
+                        {formatPortalCurrency(billingSummary.totalPaid || 0, billingSummary.currency || updateProject?.currency)}
                       </Typography>
                     </Box>
                     <Box sx={{ p: 2, borderRadius: `${tokens.borderRadius.sm}px`, bgcolor: tokens.colors.warning[50], border: `1px solid ${tokens.colors.warning[100]}` }}>
                       <Typography variant="caption" color={tokens.colors.warning[700]} fontWeight={700}>REMAINING BALANCE</Typography>
                       <Typography variant="h6" fontWeight={800} color={tokens.colors.warning[700]}>
-                        ₹{(billingSummary.remainingProjectBalance || 0).toLocaleString()}
+                        {formatPortalCurrency(billingSummary.remainingProjectBalance || 0, billingSummary.currency || updateProject?.currency)}
                       </Typography>
                     </Box>
                   </Box>
@@ -944,10 +945,10 @@ export function EmployeeProjectsPage() {
                             <TableRow key={inv.id}>
                               <TableCell sx={{ fontWeight: 700 }}>{inv.invoiceNumber}</TableCell>
                               <TableCell>{inv.issueDate || "—"}</TableCell>
-                              <TableCell sx={{ fontWeight: 700 }}>₹{(inv.totalAmount || 0).toLocaleString()}</TableCell>
-                              <TableCell sx={{ color: tokens.colors.success[700] }}>₹{(inv.paidAmount || 0).toLocaleString()}</TableCell>
+                              <TableCell sx={{ fontWeight: 700 }}>{formatPortalCurrency(inv.totalAmount || 0, inv.currency || billingSummary.currency || updateProject?.currency)}</TableCell>
+                              <TableCell sx={{ color: tokens.colors.success[700] }}>{formatPortalCurrency(inv.paidAmount || 0, inv.currency || billingSummary.currency || updateProject?.currency)}</TableCell>
                               <TableCell sx={{ color: inv.pendingAmount > 0 ? tokens.colors.warning[700] : "text.secondary" }}>
-                                ₹{(inv.pendingAmount || 0).toLocaleString()}
+                                {formatPortalCurrency(inv.pendingAmount || 0, inv.currency || billingSummary.currency || updateProject?.currency)}
                               </TableCell>
                               <TableCell>
                                 <Chip
@@ -968,13 +969,17 @@ export function EmployeeProjectsPage() {
                     </Typography>
                   )}
                 </>
-              ) : (
+              ) : loadingSummary ? (
                 <Box sx={{ p: 4, textAlign: "center" }}>
                   <CircularProgress size={28} />
                   <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
                     Loading project financial and billing breakdown...
                   </Typography>
                 </Box>
+              ) : (
+                <Typography variant="body2" color="text.secondary" sx={{ p: 3, textAlign: "center" }}>
+                  No billing breakdown available for this project.
+                </Typography>
               )}
             </Box>
           )}
@@ -1005,25 +1010,25 @@ export function EmployeeProjectsPage() {
                 <Box sx={{ p: 2, borderRadius: `${tokens.borderRadius.sm}px`, bgcolor: tokens.colors.secondary[50], border: `1px solid ${tokens.colors.secondary[200]}` }}>
                   <Typography variant="caption" color="text.secondary" fontWeight={700}>CONTRACT BUDGET</Typography>
                   <Typography variant="h6" fontWeight={800}>
-                    {billingSummary.budget ? `₹${billingSummary.budget.toLocaleString()}` : "Custom"}
+                    {billingSummary.budget ? formatPortalCurrency(billingSummary.budget, billingSummary.currency || statusProject?.currency) : "Custom"}
                   </Typography>
                 </Box>
                 <Box sx={{ p: 2, borderRadius: `${tokens.borderRadius.sm}px`, bgcolor: tokens.colors.primary[50], border: `1px solid ${tokens.colors.primary[100]}` }}>
                   <Typography variant="caption" color={tokens.colors.primary[700]} fontWeight={700}>TOTAL BILLED</Typography>
                   <Typography variant="h6" fontWeight={800} color={tokens.colors.primary.main}>
-                    ₹{(billingSummary.totalBilled || 0).toLocaleString()}
+                    {formatPortalCurrency(billingSummary.totalBilled || 0, billingSummary.currency || statusProject?.currency)}
                   </Typography>
                 </Box>
                 <Box sx={{ p: 2, borderRadius: `${tokens.borderRadius.sm}px`, bgcolor: tokens.colors.success[50], border: `1px solid ${tokens.colors.success[100]}` }}>
                   <Typography variant="caption" color={tokens.colors.success[700]} fontWeight={700}>TOTAL PAID</Typography>
                   <Typography variant="h6" fontWeight={800} color={tokens.colors.success[700]}>
-                    ₹{(billingSummary.totalPaid || 0).toLocaleString()}
+                    {formatPortalCurrency(billingSummary.totalPaid || 0, billingSummary.currency || statusProject?.currency)}
                   </Typography>
                 </Box>
                 <Box sx={{ p: 2, borderRadius: `${tokens.borderRadius.sm}px`, bgcolor: tokens.colors.warning[50], border: `1px solid ${tokens.colors.warning[100]}` }}>
                   <Typography variant="caption" color={tokens.colors.warning[700]} fontWeight={700}>REMAINING BALANCE</Typography>
                   <Typography variant="h6" fontWeight={800} color={tokens.colors.warning[700]}>
-                    ₹{(billingSummary.remainingProjectBalance || 0).toLocaleString()}
+                    {formatPortalCurrency(billingSummary.remainingProjectBalance || 0, billingSummary.currency || statusProject?.currency)}
                   </Typography>
                 </Box>
               </Box>
@@ -1050,10 +1055,10 @@ export function EmployeeProjectsPage() {
                         <TableRow key={inv.id}>
                           <TableCell sx={{ fontWeight: 700 }}>{inv.invoiceNumber}</TableCell>
                           <TableCell>{inv.issueDate || "—"}</TableCell>
-                          <TableCell sx={{ fontWeight: 700 }}>₹{(inv.totalAmount || 0).toLocaleString()}</TableCell>
-                          <TableCell sx={{ color: tokens.colors.success[700] }}>₹{(inv.paidAmount || 0).toLocaleString()}</TableCell>
+                          <TableCell sx={{ fontWeight: 700 }}>{formatPortalCurrency(inv.totalAmount || 0, inv.currency || billingSummary.currency || statusProject?.currency)}</TableCell>
+                          <TableCell sx={{ color: tokens.colors.success[700] }}>{formatPortalCurrency(inv.paidAmount || 0, inv.currency || billingSummary.currency || statusProject?.currency)}</TableCell>
                           <TableCell sx={{ color: inv.pendingAmount > 0 ? tokens.colors.warning[700] : "text.secondary" }}>
-                            ₹{(inv.pendingAmount || 0).toLocaleString()}
+                            {formatPortalCurrency(inv.pendingAmount || 0, inv.currency || billingSummary.currency || statusProject?.currency)}
                           </TableCell>
                           <TableCell>
                             <Chip

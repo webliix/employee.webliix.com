@@ -13,10 +13,9 @@ import TablePagination from "@mui/material/TablePagination";
 import Chip from "@mui/material/Chip";
 import Alert from "@mui/material/Alert";
 import CircularProgress from "@mui/material/CircularProgress";
-import AddIcon from "@mui/icons-material/Add";
 import { http } from "../../../services/http";
 import { tokens } from "../../../theme/tokens";
-import { Can } from "../../../components/Can";
+import { formatPortalCurrency } from "../../../utils/currency";
 
 export function PayrollPage() {
   const [payrolls, setPayrolls] = useState<any[]>([]);
@@ -64,22 +63,6 @@ export function PayrollPage() {
             Monthly salary distribution, deductions, and payslip management
           </Typography>
         </Box>
-        <Can permission="PAYROLL_MANAGE">
-          <Button
-            variant="contained"
-            startIcon={<AddIcon />}
-            onClick={() => alert("Generate payroll batch")}
-            sx={{
-              bgcolor: tokens.colors.primary[600],
-              textTransform: "none",
-              fontWeight: 700,
-              borderRadius: `${tokens.borderRadius.md}px`,
-              "&:hover": { bgcolor: tokens.colors.primary[700] },
-            }}
-          >
-            Generate Payroll Batch
-          </Button>
-        </Can>
       </Box>
 
       {error && <Alert severity="error">{error}</Alert>}
@@ -90,9 +73,8 @@ export function PayrollPage() {
             <TableHead sx={{ bgcolor: "#f8fafc" }}>
               <TableRow>
                 <TableCell sx={{ fontWeight: 700, color: "#475569" }}>Employee</TableCell>
-                <TableCell sx={{ fontWeight: 700, color: "#475569" }}>Period</TableCell>
-                <TableCell sx={{ fontWeight: 700, color: "#475569" }}>Basic Salary</TableCell>
-                <TableCell sx={{ fontWeight: 700, color: "#475569" }}>Allowances</TableCell>
+                <TableCell sx={{ fontWeight: 700, color: "#475569" }}>Payroll Month</TableCell>
+                <TableCell sx={{ fontWeight: 700, color: "#475569" }}>Gross Salary</TableCell>
                 <TableCell sx={{ fontWeight: 700, color: "#475569" }}>Deductions</TableCell>
                 <TableCell sx={{ fontWeight: 700, color: "#475569" }}>Net Payout</TableCell>
                 <TableCell sx={{ fontWeight: 700, color: "#475569" }}>Status</TableCell>
@@ -101,13 +83,13 @@ export function PayrollPage() {
             <TableBody>
               {loading ? (
                 <TableRow>
-                  <TableCell colSpan={7} sx={{ textAlign: "center", py: 4 }}>
+                  <TableCell colSpan={6} sx={{ textAlign: "center", py: 4 }}>
                     <CircularProgress size={28} />
                   </TableCell>
                 </TableRow>
               ) : payrolls.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={7} sx={{ textAlign: "center", py: 4, color: "#94a3b8" }}>
+                  <TableCell colSpan={6} sx={{ textAlign: "center", py: 4, color: "#94a3b8" }}>
                     No payroll disbursements recorded
                   </TableCell>
                 </TableRow>
@@ -117,11 +99,10 @@ export function PayrollPage() {
                     <TableCell sx={{ fontWeight: 700 }}>
                       {p.employeeName || p.employeeCode || `EMP-${p.employeeId}`}
                     </TableCell>
-                    <TableCell>{p.month ? `${p.month} ${p.year || ""}` : "-"}</TableCell>
-                    <TableCell>₹{Number(p.basicSalary || 0).toLocaleString()}</TableCell>
-                    <TableCell sx={{ color: "#16a34a" }}>+₹{Number(p.allowances || 0).toLocaleString()}</TableCell>
-                    <TableCell sx={{ color: "#dc2626" }}>-₹{Number(p.deductions || 0).toLocaleString()}</TableCell>
-                    <TableCell sx={{ fontWeight: 800 }}>₹{Number(p.netSalary || 0).toLocaleString()}</TableCell>
+                    <TableCell>{p.payrollMonth || "-"}</TableCell>
+                    <TableCell>{formatPortalCurrency(p.grossSalary ?? p.basicSalary ?? 0, "INR")}</TableCell>
+                    <TableCell sx={{ color: "#dc2626" }}>-{formatPortalCurrency(p.deductions ?? 0, "INR")}</TableCell>
+                    <TableCell sx={{ fontWeight: 800 }}>{formatPortalCurrency(p.netSalary ?? 0, "INR")}</TableCell>
                     <TableCell>
                       <Chip label={p.status || "PAID"} size="small" color={p.status === "PAID" ? "success" : "default"} sx={{ fontWeight: 700 }} />
                     </TableCell>

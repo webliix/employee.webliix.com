@@ -29,6 +29,7 @@ import Tab from "@mui/material/Tab";
 import Tooltip from "@mui/material/Tooltip";
 
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
+import { formatPortalCurrency } from "../utils/currency";
 import DescriptionOutlinedIcon from "@mui/icons-material/DescriptionOutlined";
 import FlagOutlinedIcon from "@mui/icons-material/FlagOutlined";
 import TaskOutlinedIcon from "@mui/icons-material/TaskOutlined";
@@ -1076,7 +1077,7 @@ export function EmployeeProjectDetailPage() {
                   Contract Budget
                 </Typography>
                 <Typography variant="h6" fontWeight={800} sx={{ mt: 0.5 }}>
-                  ₹{(billing.budget || 0).toLocaleString()}
+                  {formatPortalCurrency(billing.budget || 0, billing.currency || project?.currency)}
                 </Typography>
               </Box>
               <Box sx={{ p: 2, borderRadius: `${tokens.borderRadius.md}px`, bgcolor: "#f8fafc", border: "1px solid #e2e8f0" }}>
@@ -1084,7 +1085,7 @@ export function EmployeeProjectDetailPage() {
                   Total Invoiced
                 </Typography>
                 <Typography variant="h6" fontWeight={800} sx={{ color: tokens.colors.primary[600], mt: 0.5 }}>
-                  ₹{(billing.totalBilled || 0).toLocaleString()}
+                  {formatPortalCurrency(billing.totalBilled || 0, billing.currency || project?.currency)}
                 </Typography>
               </Box>
               <Box sx={{ p: 2, borderRadius: `${tokens.borderRadius.md}px`, bgcolor: "#f8fafc", border: "1px solid #e2e8f0" }}>
@@ -1092,7 +1093,7 @@ export function EmployeeProjectDetailPage() {
                   Total Paid
                 </Typography>
                 <Typography variant="h6" fontWeight={800} sx={{ color: "#047857", mt: 0.5 }}>
-                  ₹{(billing.totalPaid || 0).toLocaleString()}
+                  {formatPortalCurrency(billing.totalPaid || 0, billing.currency || project?.currency)}
                 </Typography>
               </Box>
               <Box sx={{ p: 2, borderRadius: `${tokens.borderRadius.md}px`, bgcolor: "#f8fafc", border: "1px solid #e2e8f0" }}>
@@ -1100,7 +1101,7 @@ export function EmployeeProjectDetailPage() {
                   Pending Due
                 </Typography>
                 <Typography variant="h6" fontWeight={800} sx={{ color: "#b45309", mt: 0.5 }}>
-                  ₹{(billing.pendingDueOnInvoices || 0).toLocaleString()}
+                  {formatPortalCurrency(billing.pendingDueOnInvoices || 0, billing.currency || project?.currency)}
                 </Typography>
               </Box>
             </Box>
@@ -1126,8 +1127,12 @@ export function EmployeeProjectDetailPage() {
                         </TableCell>
                         <TableCell>{inv.issueDate ? new Date(inv.issueDate).toLocaleDateString() : "—"}</TableCell>
                         <TableCell>{inv.dueDate ? new Date(inv.dueDate).toLocaleDateString() : "—"}</TableCell>
-                        <TableCell sx={{ fontWeight: 800 }}>₹{(inv.totalAmount || 0).toLocaleString()}</TableCell>
-                        <TableCell sx={{ color: "#047857", fontWeight: 800 }}>₹{(inv.paidAmount || 0).toLocaleString()}</TableCell>
+                        <TableCell sx={{ fontWeight: 800 }}>
+                          {formatPortalCurrency(inv.totalAmount || 0, inv.currency || billing.currency || project?.currency)}
+                        </TableCell>
+                        <TableCell sx={{ color: "#047857", fontWeight: 800 }}>
+                          {formatPortalCurrency(inv.paidAmount || 0, inv.currency || billing.currency || project?.currency)}
+                        </TableCell>
                         <TableCell>
                           <Chip
                             label={inv.status}

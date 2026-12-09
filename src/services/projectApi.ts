@@ -84,6 +84,7 @@ export interface Project {
   actualEndDate?: string;
   progressPercentage?: number;
   budget?: number;
+  currency?: string;
   documentationUrl?: string;
   architectureNotes?: string;
   customerName?: string;
@@ -109,6 +110,7 @@ export interface ProjectInvoiceItem {
 export interface BillProjectRequest {
   customerId?: number;
   projectId?: number;
+  currency?: string;
   issueDate?: string;
   dueDate?: string;
   taxAmount?: number;
@@ -124,6 +126,7 @@ export interface ProjectBillingSummary {
   customerId: number;
   customerName: string;
   customerCompanyName: string;
+  currency?: string;
   budget: number;
   totalBilled: number;
   totalPaid: number;

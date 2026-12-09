@@ -39,6 +39,7 @@ import AssignmentTurnedInIcon from "@mui/icons-material/AssignmentTurnedIn";
 import FolderSpecialOutlinedIcon from "@mui/icons-material/FolderSpecialOutlined";
 
 import { tokens } from "../theme/tokens";
+import { formatPortalCurrency } from "../utils/currency";
 import { authService, type EmployeeProfile } from "../services/authService";
 import { projectApi, type Project, type ProjectMemberItem } from "../services/projectApi";
 import { ticketApi, type Ticket } from "../services/ticketApi";
@@ -483,7 +484,7 @@ export function EmployeeDashboardPage() {
 
             <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, mb: 2, flexWrap: "wrap" }}>
               <Typography variant="h4" fontWeight={900} color="#0f172a" letterSpacing="-0.02em">
-                {salaryOrEarnings > 0 ? `₹${Number(salaryOrEarnings).toLocaleString()}` : `${totalLoggedHours} hrs`}
+                {salaryOrEarnings > 0 ? formatPortalCurrency(salaryOrEarnings, "INR") : `${totalLoggedHours} hrs`}
               </Typography>
               <Chip
                 label={`${totalLoggedHours} hrs logged`}
@@ -502,15 +503,16 @@ export function EmployeeDashboardPage() {
             {/* Work Delivery Activity Bars in Rectangular Geometry */}
             <Box sx={{ height: 100, width: "100%", position: "relative" }}>
               <Box sx={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", height: "100%", px: 1 }}>
-                {[
-                  { day: "Mon", hrs: workLogs[0] ? 7 : 4 },
-                  { day: "Tue", hrs: workLogs[1] ? 8 : 6 },
-                  { day: "Wed", hrs: workLogs[2] ? 6 : 8 },
-                  { day: "Thu", hrs: workLogs[3] ? 9 : 5 },
-                  { day: "Fri", hrs: workLogs[4] ? 8 : 7 },
-                  { day: "Sat", hrs: 0 },
-                  { day: "Sun", hrs: 0 },
-                ].map((item, idx) => (
+                {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((day, idx) => {
+                  const targetDay = (idx + 1) % 7;
+                  const hrs = workLogs.reduce((acc, l) => {
+                    if (!l.logDate) return acc;
+                    return new Date(l.logDate).getDay() === targetDay
+                      ? acc + Number(l.hoursWorked || l.workUnits || 0)
+                      : acc;
+                  }, 0);
+                  return { day, hrs };
+                }).map((item, idx) => (
                   <Box key={idx} sx={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 0.8, width: "11%" }}>
                     <Box
                       sx={{
@@ -606,7 +608,7 @@ export function EmployeeDashboardPage() {
                     {totalProjectsCount > 0 ? Math.round((completedProjectsCount / totalProjectsCount) * 100) : 100}%
                   </Typography>
                   <Typography variant="caption" fontWeight={700} color="#64748b">
-                    Uptime
+                    Completion Rate
                   </Typography>
                 </Box>
               </Box>

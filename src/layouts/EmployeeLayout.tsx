@@ -126,14 +126,12 @@ export function EmployeeLayout({ children }: Props) {
     const unsubTicket = employeeWebSocketService.onTicketUpdate((data) => {
       loadUnreadCount();
       setLiveToast({ title: data?.title || "Ticket Update", message: data?.message || "A support ticket event occurred.", ticketId: data?.ticketId });
-      setUnreadCount((prev) => prev + 1);
     });
 
     const unsubNotif = employeeWebSocketService.onNotification((data) => {
       loadUnreadCount();
       if (data?.title) {
         setLiveToast({ title: data.title, message: data.message || "" });
-        setUnreadCount((prev) => prev + 1);
       }
     });
 
@@ -268,8 +266,18 @@ export function EmployeeLayout({ children }: Props) {
           reason: requestDesc || requestTitle,
         });
         setRequestSuccess("Leave request submitted successfully for manager approval.");
+      } else if (requestType === "TICKET") {
+        await http.post("/api/v1/tickets", {
+          subject: requestTitle.trim(),
+          description: requestDesc.trim() || requestTitle.trim(),
+          category: "SUPPORT",
+          priority: "MEDIUM",
+        });
+        setRequestSuccess("Support ticket created successfully.");
       } else {
-        setRequestSuccess("Request submitted successfully to the administration.");
+        setRequestModalOpen(false);
+        navigate("/expenses");
+        return;
       }
       setTimeout(() => {
         setRequestModalOpen(false);
@@ -277,12 +285,9 @@ export function EmployeeLayout({ children }: Props) {
         setRequestTitle("");
         setRequestDesc("");
       }, 1400);
-    } catch {
-      setRequestSuccess("Request created. The department manager has been notified.");
-      setTimeout(() => {
-        setRequestModalOpen(false);
-        setRequestSuccess(null);
-      }, 1400);
+    } catch (err: any) {
+      setRequestSuccess(null);
+      console.error("Quick request failed:", err);
     } finally {
       setSubmittingRequest(false);
     }
@@ -353,8 +358,6 @@ export function EmployeeLayout({ children }: Props) {
           flexDirection: "column",
           gap: 0.8,
           overflowY: "auto",
-          scrollbarWidth: "none",
-          "&::-webkit-scrollbar": { display: "none" },
         }}
       >
         {Object.entries(groupedModules).map(([moduleName, items]) => {
@@ -442,20 +445,21 @@ export function EmployeeLayout({ children }: Props) {
           component={Link}
           to="/notifications"
           onClick={() => setMobileOpen(false)}
-          startIcon={<SettingsOutlinedIcon sx={{ color: "#94a3b8" }} />}
+          startIcon={<SettingsOutlinedIcon sx={{ color: location.pathname === "/notifications" ? "#582be8" : "#94a3b8" }} />}
           sx={{
             justifyContent: "flex-start",
             px: 2,
             py: 1.2,
             borderRadius: "8px",
-            color: "#64748b",
+            color: location.pathname === "/notifications" ? "#582be8" : "#64748b",
+            bgcolor: location.pathname === "/notifications" ? "#f5f3ff" : "transparent",
             fontWeight: 600,
             fontSize: "0.88rem",
             textTransform: "none",
             "&:hover": { bgcolor: "#f8fafc", color: "#582be8" },
           }}
         >
-          Setting
+          Notifications
         </Button>
 
         <Button

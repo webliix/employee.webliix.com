@@ -18,7 +18,7 @@ export interface AttendanceStatusResponse {
 
 export interface LeaveBalance {
   id: number;
-  leaveType: "ANNUAL" | "CASUAL" | "SICK" | "MATERNITY" | "PATERNITY" | "UNPAID";
+  leaveType: "ANNUAL" | "CASUAL" | "SICK" | "UNPAID";
   allocationDays: number;
   usedDays: number;
   remainingDays: number;

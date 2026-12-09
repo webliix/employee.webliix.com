@@ -19,6 +19,7 @@ import MonetizationOnIcon from "@mui/icons-material/MonetizationOn";
 import { http } from "../../../services/http";
 import { tokens } from "../../../theme/tokens";
 import { Can } from "../../../components/Can";
+import { formatPortalCurrency } from "../../../utils/currency";
 
 export function ReportsPage() {
   const [revenue, setRevenue] = useState<any>(null);
@@ -58,23 +59,40 @@ export function ReportsPage() {
     fetchReports();
   }, []);
 
+  const reportingCurrency = (revenue?.currency || "INR").toUpperCase();
+
+  const handleExportCsv = () => {
+    const header = "Period,Revenue,Currency\n";
+    const rows = monthly
+      .map((m, idx) => `"${m.month || m.period || `Month ${idx + 1}`}",${Number(m.collected ?? m.revenue ?? 0)},${reportingCurrency}`)
+      .join("\n");
+    const blob = new Blob([header + rows], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `webliix-revenue-report-${new Date().toISOString().split("T")[0]}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
       {/* Header */}
       <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 2 }}>
         <Box>
           <Typography variant="h5" fontWeight={800} sx={{ color: tokens.colors.secondary[900] }}>
-            Finance & Revenue Analytics
+            Finance &amp; Revenue Analytics ({reportingCurrency})
           </Typography>
           <Typography variant="body2" sx={{ color: "#64748b" }}>
-            Real-time scoped reporting on cashflow, profit margins, and revenue collections
+            Consolidated {reportingCurrency} reporting on cashflow, profit margins, and FX-converted revenue collections
           </Typography>
         </Box>
         <Can permission="REPORTS_EXPORT">
           <Button
             variant="outlined"
             startIcon={<FileDownloadOutlinedIcon />}
-            onClick={() => alert("Report download initiated")}
+            onClick={handleExportCsv}
+            disabled={monthly.length === 0}
             sx={{ textTransform: "none", fontWeight: 700, borderRadius: `${tokens.borderRadius.md}px` }}
           >
             Export CSV
@@ -93,10 +111,10 @@ export function ReportsPage() {
             </Box>
             <Box>
               <Typography variant="caption" sx={{ color: "#64748b", fontWeight: 700, textTransform: "uppercase" }}>
-                Total Revenue
+                Total Revenue ({reportingCurrency})
               </Typography>
               <Typography variant="h5" fontWeight={800} sx={{ color: tokens.colors.secondary[900] }}>
-                ${Number(revenue?.totalRevenue || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                {formatPortalCurrency(revenue?.totalRevenue ?? 0, reportingCurrency)}
               </Typography>
             </Box>
           </CardContent>
@@ -109,10 +127,10 @@ export function ReportsPage() {
             </Box>
             <Box>
               <Typography variant="caption" sx={{ color: "#64748b", fontWeight: 700, textTransform: "uppercase" }}>
-                Net Profit
+                Net Profit ({reportingCurrency})
               </Typography>
               <Typography variant="h5" fontWeight={800} sx={{ color: "#16a34a" }}>
-                ${Number(profit?.netProfit || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                {formatPortalCurrency(profit?.netProfit ?? 0, reportingCurrency)}
               </Typography>
             </Box>
           </CardContent>
@@ -125,10 +143,10 @@ export function ReportsPage() {
             </Box>
             <Box>
               <Typography variant="caption" sx={{ color: "#64748b", fontWeight: 700, textTransform: "uppercase" }}>
-                Total Expenses
+                Total Expenses ({reportingCurrency})
               </Typography>
               <Typography variant="h5" fontWeight={800} sx={{ color: tokens.colors.secondary[900] }}>
-                ${Number(profit?.totalExpenses || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                {formatPortalCurrency(profit?.totalExpense ?? profit?.totalExpenses ?? 0, reportingCurrency)}
               </Typography>
             </Box>
           </CardContent>
@@ -147,7 +165,6 @@ export function ReportsPage() {
             <TableHead sx={{ bgcolor: "#f8fafc" }}>
               <TableRow>
                 <TableCell sx={{ fontWeight: 700, color: "#475569" }}>Period / Month</TableCell>
-                <TableCell sx={{ fontWeight: 700, color: "#475569" }}>Invoiced Amount</TableCell>
                 <TableCell sx={{ fontWeight: 700, color: "#475569" }}>Collected Amount</TableCell>
                 <TableCell sx={{ fontWeight: 700, color: "#475569" }}>Status</TableCell>
               </TableRow>
@@ -155,13 +172,13 @@ export function ReportsPage() {
             <TableBody>
               {loading ? (
                 <TableRow>
-                  <TableCell colSpan={4} sx={{ textAlign: "center", py: 4 }}>
+                  <TableCell colSpan={3} sx={{ textAlign: "center", py: 4 }}>
                     <CircularProgress size={28} />
                   </TableCell>
                 </TableRow>
               ) : monthly.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={4} sx={{ textAlign: "center", py: 4, color: "#94a3b8" }}>
+                  <TableCell colSpan={3} sx={{ textAlign: "center", py: 4, color: "#94a3b8" }}>
                     No monthly breakdown records available
                   </TableCell>
                 </TableRow>
@@ -169,8 +186,9 @@ export function ReportsPage() {
                 monthly.map((m, idx) => (
                   <TableRow key={idx} hover>
                     <TableCell sx={{ fontWeight: 600 }}>{m.month || m.period || `Month ${idx + 1}`}</TableCell>
-                    <TableCell>₹{Number(m.invoiced || 0).toLocaleString()}</TableCell>
-                    <TableCell sx={{ fontWeight: 800, color: "#16a34a" }}>₹{Number(m.collected || m.revenue || 0).toLocaleString()}</TableCell>
+                    <TableCell sx={{ fontWeight: 800, color: "#16a34a" }}>
+                      {formatPortalCurrency(m.collected ?? m.revenue ?? 0, m.currency || reportingCurrency)}
+                    </TableCell>
                     <TableCell>
                       <Typography variant="caption" sx={{ fontWeight: 700, color: "#64748b" }}>
                         Audited

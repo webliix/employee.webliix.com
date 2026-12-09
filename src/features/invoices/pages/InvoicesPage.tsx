@@ -15,10 +15,10 @@ import Alert from "@mui/material/Alert";
 import CircularProgress from "@mui/material/CircularProgress";
 import SendOutlinedIcon from "@mui/icons-material/SendOutlined";
 import FileDownloadOutlinedIcon from "@mui/icons-material/FileDownloadOutlined";
-import AddIcon from "@mui/icons-material/Add";
 import { http } from "../../../services/http";
 import { tokens } from "../../../theme/tokens";
 import { Can } from "../../../components/Can";
+import { formatPortalCurrency } from "../../../utils/currency";
 
 export interface InvoiceItem {
   id: number;
@@ -29,6 +29,7 @@ export interface InvoiceItem {
   dueDate?: string;
   totalAmount?: number;
   paidAmount?: number;
+  currency?: string;
   status: string;
 }
 
@@ -72,12 +73,27 @@ export function InvoicesPage() {
 
   const handleSendInvoice = async (id: number) => {
     try {
-      await http.post(`/api/v1/invoices/${id}/send`);
-      alert("Invoice sent successfully to customer");
+      await http.put(`/api/v1/invoices/${id}`, { status: "SENT" });
       fetchInvoices();
     } catch (err: any) {
-      alert(err?.response?.data?.message || "Failed to send invoice");
+      setError(err?.response?.data?.message || "Failed to update invoice status");
     }
+  };
+
+  const handleExportCsv = () => {
+    const header = "Invoice #,Customer,Issue Date,Due Date,Total,Currency,Status\n";
+    const rows = invoices
+      .map((inv) =>
+        `"${inv.invoiceNumber || `INV-${inv.id}`}","${inv.customerName || "Client"}","${inv.issueDate || ""}","${inv.dueDate || ""}",${inv.totalAmount || 0},"${inv.currency || "INR"}","${inv.status}"`
+      )
+      .join("\n");
+    const blob = new Blob([header + rows], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `webliix-invoices-${new Date().toISOString().split("T")[0]}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   const getStatusChip = (status: string) => {
@@ -110,26 +126,11 @@ export function InvoicesPage() {
             <Button
               variant="outlined"
               startIcon={<FileDownloadOutlinedIcon />}
-              onClick={() => alert("Invoice export started")}
+              onClick={handleExportCsv}
+              disabled={invoices.length === 0}
               sx={{ textTransform: "none", fontWeight: 700, borderRadius: `${tokens.borderRadius.md}px` }}
             >
               Export
-            </Button>
-          </Can>
-          <Can permission="INVOICES_CREATE">
-            <Button
-              variant="contained"
-              startIcon={<AddIcon />}
-              onClick={() => alert("Invoice creation is managed through Project deliverables and billing tabs")}
-              sx={{
-                bgcolor: tokens.colors.primary[600],
-                textTransform: "none",
-                fontWeight: 700,
-                borderRadius: `${tokens.borderRadius.md}px`,
-                "&:hover": { bgcolor: tokens.colors.primary[700] },
-              }}
-            >
-              New Invoice
             </Button>
           </Can>
         </Box>
@@ -189,7 +190,7 @@ export function InvoicesPage() {
                     <TableCell>{inv.issueDate ? new Date(inv.issueDate).toLocaleDateString() : "-"}</TableCell>
                     <TableCell>{inv.dueDate ? new Date(inv.dueDate).toLocaleDateString() : "-"}</TableCell>
                     <TableCell sx={{ fontWeight: 800 }}>
-                      ${Number(inv.totalAmount || 0).toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                      {formatPortalCurrency(inv.totalAmount || 0, inv.currency || "INR")}
                     </TableCell>
                     <TableCell>{getStatusChip(inv.status)}</TableCell>
                     <TableCell sx={{ textAlign: "right" }}>

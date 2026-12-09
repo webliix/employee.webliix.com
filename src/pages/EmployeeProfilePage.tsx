@@ -161,7 +161,7 @@ export function EmployeeProfilePage() {
         sx={{
           borderRadius: `${tokens.borderRadius.lg}px`,
           boxShadow: tokens.shadows.md,
-          background: "linear-gradient(135deg, #ffffff 0%, #f8fafc 100%)",
+          backgroundColor: "#ffffff",
           border: `1px solid ${tokens.colors.secondary[200]}`,
           overflow: "hidden",
         }}

@@ -31,6 +31,7 @@ import AssignmentTurnedInIcon from "@mui/icons-material/AssignmentTurnedIn";
 import { tokens } from "../theme/tokens";
 import { workLogApi, type WorkLog } from "../services/workLogApi";
 import { projectApi, type Project, type ProjectTask } from "../services/projectApi";
+import { formatPortalCurrency } from "../utils/currency";
 
 export function EmployeeWorkLogsPage() {
   const [workLogs, setWorkLogs] = useState<WorkLog[]>([]);
@@ -222,7 +223,7 @@ export function EmployeeWorkLogsPage() {
                     <TableCell sx={{ fontWeight: 700 }}>Work Summary</TableCell>
                     <TableCell sx={{ fontWeight: 700 }}>Tasks Accomplished</TableCell>
                     <TableCell sx={{ fontWeight: 700 }}>Units / Hours</TableCell>
-                    <TableCell sx={{ fontWeight: 700 }}>Cost Added (₹)</TableCell>
+                    <TableCell sx={{ fontWeight: 700 }}>Cost Added</TableCell>
                     <TableCell sx={{ fontWeight: 700 }}>Status</TableCell>
                     <TableCell sx={{ fontWeight: 700 }}>Review Notes</TableCell>
                     <TableCell sx={{ fontWeight: 700, textAlign: "right" }}>Action</TableCell>
@@ -276,7 +277,7 @@ export function EmployeeWorkLogsPage() {
                         ) : null}
                       </TableCell>
                       <TableCell sx={{ fontWeight: 700, color: (Number(log.workCost) || 0) > 0 ? tokens.colors.success[700] : "#64748b" }}>
-                        +₹{(Number(log.workCost) || 0).toLocaleString("en-IN")}
+                        +{formatPortalCurrency(Number(log.workCost) || 0, projects.find((p) => p.id === log.projectId)?.currency || "INR")}
                       </TableCell>
                       <TableCell>
                         <Chip
@@ -327,7 +328,7 @@ export function EmployeeWorkLogsPage() {
               <Box>
                 <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>COST ADDED TO PROJECT</Typography>
                 <Typography variant="body2" fontWeight={700} color={tokens.colors.success[700]}>
-                  +₹{(Number(selectedLog?.workCost) || 0).toLocaleString("en-IN")}
+                  +{formatPortalCurrency(Number(selectedLog?.workCost) || 0, projects.find((p) => p.id === selectedLog?.projectId)?.currency || "INR")}
                 </Typography>
               </Box>
             </Box>
@@ -433,7 +434,7 @@ export function EmployeeWorkLogsPage() {
                 helperText="Quantifiable units / tasks completed"
               />
               <TextField
-                label="Day's Work Cost (₹)"
+                label={`Day's Work Cost (${projects.find((p) => p.id === Number(projectId))?.currency || "INR"})`}
                 type="number"
                 inputProps={{ min: 0, step: 100 }}
                 fullWidth
