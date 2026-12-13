@@ -30,9 +30,12 @@ export function EmployeeFadeWebliixLoader({
     >
       <div className={containerClass}>
         <img
-          src="https://res.cloudinary.com/vhth8clt/image/upload/v1788210409/logo.png"
+          src="https://res.cloudinary.com/vhth8clt/image/upload/v1796907671/webliix-icon.svg"
           alt="Webliix"
           style={{ width: size === "small" ? 36 : 56, height: size === "small" ? 36 : 56, objectFit: "contain" }}
+          onError={(e) => {
+            e.currentTarget.src = "/icon.svg";
+          }}
         />
       </div>
       {message && (

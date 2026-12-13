@@ -335,7 +335,7 @@ export function EmployeeLayout({ children }: Props) {
         >
           <Box
             component="img"
-            src="/icon.svg"
+            src="https://res.cloudinary.com/vhth8clt/image/upload/v1796907671/webliix-icon.svg"
             alt="Webliix"
             sx={{ width: 22, height: 22, objectFit: "contain" }}
           />

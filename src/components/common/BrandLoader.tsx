@@ -34,10 +34,10 @@ export function BrandLoader({
     >
       <div className={containerClass}>
         <img
-          src="/icon.svg"
+          src="https://res.cloudinary.com/vhth8clt/image/upload/v1796907671/webliix-icon.svg"
           alt="Webliix"
           onError={(e) => {
-            (e.target as HTMLImageElement).src = "/logo.png";
+            (e.target as HTMLImageElement).src = "/icon.svg";
           }}
         />
       </div>
