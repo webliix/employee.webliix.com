@@ -21,6 +21,13 @@ export interface EmployeeProfile {
   country?: string;
   emergencyContact?: string;
   userId?: number;
+  shiftName?: string;
+  shiftStartTime?: string;
+  shiftEndTime?: string;
+  shiftWorkDays?: string;
+  workMode?: string;
+  shiftTimezone?: string;
+  shiftNotes?: string;
 }
 
 export interface EmployeeSessionItem {
@@ -68,7 +75,22 @@ export const authService = {
   },
 
   isAuthenticated(): boolean {
-    return !!this.getToken();
+    const token = this.getToken();
+    if (!token) return false;
+    try {
+      const [, payload] = token.split(".");
+      if (!payload) return false;
+      const base64 = payload.replace(/-/g, "+").replace(/_/g, "/");
+      const json = JSON.parse(atob(base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), "=")));
+      if (typeof json.exp !== "number" || json.exp * 1000 <= Date.now()) {
+        localStorage.removeItem("employee_token");
+        return false;
+      }
+      return true;
+    } catch {
+      localStorage.removeItem("employee_token");
+      return false;
+    }
   },
 
   logout(): void {

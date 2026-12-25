@@ -26,7 +26,8 @@ import ReceiptLongOutlinedIcon from "@mui/icons-material/ReceiptLongOutlined";
 import { http } from "../../../services/http";
 import { tokens } from "../../../theme/tokens";
 import { Can } from "../../../components/Can";
-import { formatPortalCurrency } from "../../../utils/currency";
+import { formatPortalCurrency, getPortalCurrencySymbol } from "../../../utils/currency";
+import { escapeHtml, sanitizeColorValue, sanitizeCss, sanitizeHtmlContent } from "../../../utils/sanitizeHtml";
 
 export interface InvoiceLineItem {
   id?: number;
@@ -103,34 +104,6 @@ interface InvoiceTemplateConfig {
   customCss?: string;
 }
 
-const CURRENCY_SYMBOLS: Record<string, string> = {
-  INR: "₹",
-  USD: "$",
-  EUR: "€",
-  GBP: "£",
-  AED: "AED ",
-  AUD: "A$",
-  CAD: "CA$",
-  SGD: "S$",
-};
-
-function escapeHtml(raw: string): string {
-  return raw
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
-
-function sanitizeHtml(html: string): string {
-  return html
-    .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, "")
-    .replace(/<\/?(?:iframe|object|embed|form)[^>]*>/gi, "")
-    .replace(/\son[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "")
-    .replace(/javascript:/gi, "");
-}
-
 function resolveEmployeeInvoiceTemplate(
   raw: string | undefined,
   inv: InvoiceItem,
@@ -140,9 +113,9 @@ function resolveEmployeeInvoiceTemplate(
   if (!raw) return "";
   const esc = (v: string) => (htmlMode ? escapeHtml(v) : v);
   const cur = (inv.currency || inv.project?.currency || "INR").toUpperCase().trim();
-  const sym = CURRENCY_SYMBOLS[cur] || `${cur} `;
+  const sym = getPortalCurrencySymbol(cur);
   const fmt = (v?: number | null) => formatPortalCurrency(v ?? 0, cur);
-  const accent = tpl?.accentColor || "#0f172a";
+  const accent = sanitizeColorValue(tpl?.accentColor, "#0f172a");
   const pendingVal = inv.pendingAmount ?? Math.max(0, (inv.totalAmount || 0) - (inv.paidAmount || 0));
   const projectName = inv.projectName || inv.project?.projectName || "Engineering Services";
   const projectCode = inv.projectCode || inv.project?.projectCode || "";
@@ -223,7 +196,7 @@ function resolveEmployeeInvoiceTemplate(
     "{{COMPANY_WEBSITE}}": esc(tpl?.companyWebsite || "https://webliix.com"),
     "{{TAX_LABEL}}": esc(tpl?.taxLabel || "Tax ID"),
     "{{TAX_NUMBER}}": esc(tpl?.taxRegistrationNumber || ""),
-    "{{ACCENT_COLOR}}": accent,
+    "{{ACCENT_COLOR}}": sanitizeColorValue(tpl?.accentColor, "#0f172a"),
     "{{INVOICE_NUMBER}}": esc(inv.invoiceNumber || `INV-${inv.id}`),
     "{{INVOICE_STATUS}}": esc(inv.status || "DRAFT"),
     "{{PROJECT_NAME}}": esc(projectName),
@@ -561,18 +534,20 @@ export function InvoicesPage() {
               <Box sx={{ bgcolor: "#ffffff" }}>
                 {template.customCss && (
                   <style>
-                    {`.webliix-emp-invoice-scope {\n${resolveEmployeeInvoiceTemplate(
-                      template.customCss.replace(/<\/style>/gi, ""),
-                      previewInvoice,
-                      template,
-                      false
+                    {`.webliix-emp-invoice-scope {\n${sanitizeCss(
+                      resolveEmployeeInvoiceTemplate(
+                        template.customCss,
+                        previewInvoice,
+                        template,
+                        false
+                      )
                     )}\n}`}
                   </style>
                 )}
                 <div
                   className="webliix-emp-invoice-scope"
                   dangerouslySetInnerHTML={{
-                    __html: sanitizeHtml(
+                    __html: sanitizeHtmlContent(
                       resolveEmployeeInvoiceTemplate(template.customHtmlBody, previewInvoice, template, true)
                     ),
                   }}

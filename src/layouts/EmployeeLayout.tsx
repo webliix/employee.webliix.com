@@ -176,7 +176,7 @@ export function EmployeeLayout({ children }: Props) {
         navigate("/projects");
       }
     } else if (item.referenceType === "TICKET" || item.title?.toLowerCase().includes("ticket")) {
-      navigate("/tickets");
+      navigate(item.referenceId ? `/tickets?ticketId=${item.referenceId}` : "/tickets");
     } else if (item.referenceType === "PAYMENT" || item.title?.toLowerCase().includes("payment")) {
       navigate("/payments");
     } else {
@@ -211,7 +211,7 @@ export function EmployeeLayout({ children }: Props) {
       if (can("WORKLOGS_VIEW") || can("WORKLOGS_SUBMIT")) {
         list.push({ key: "worklogs", label: "Document", path: "/work-logs", icon: "ArticleOutlined", module: "Main" });
       }
-      if (can("TICKETS_VIEW")) {
+      if (can("TICKETS_VIEW") || can("EMPLOYEE_PORTAL_ACCESS")) {
         list.push({ key: "tickets", label: "Support", path: "/tickets", icon: "SupportAgentOutlined", module: "Utility" });
       }
     }
@@ -908,8 +908,9 @@ export function EmployeeLayout({ children }: Props) {
                 color="inherit"
                 size="small"
                 onClick={() => {
+                  const tid = liveToast?.ticketId;
                   setLiveToast(null);
-                  navigate("/tickets");
+                  navigate(tid ? `/tickets?ticketId=${tid}` : "/tickets");
                 }}
                 sx={{ fontWeight: 800, textTransform: "none" }}
               >

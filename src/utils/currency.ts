@@ -20,6 +20,11 @@ const CURRENCY_SYMBOLS: Record<string, string> = {
   SGD: "S$",
 };
 
+export function getPortalCurrencySymbol(currency?: string | null): string {
+  const code = (currency || "INR").toUpperCase().trim();
+  return CURRENCY_SYMBOLS[code] || `${code} `;
+}
+
 export function formatPortalCurrency(
   amount: number | string | null | undefined,
   currency?: string | null

@@ -73,7 +73,7 @@ export const routeRegistry: Record<string, AppRouteDefinition> = {
         default: m.EmployeeTicketsPage,
       }))
     ),
-    permission: "TICKETS_VIEW",
+    anyOf: ["TICKETS_VIEW", "EMPLOYEE_PORTAL_ACCESS"],
     title: "Assigned Tickets",
   },
   payments: {

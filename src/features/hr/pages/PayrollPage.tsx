@@ -100,9 +100,9 @@ export function PayrollPage() {
                       {p.employeeName || p.employeeCode || `EMP-${p.employeeId}`}
                     </TableCell>
                     <TableCell>{p.payrollMonth || "-"}</TableCell>
-                    <TableCell>{formatPortalCurrency(p.grossSalary ?? p.basicSalary ?? 0, "INR")}</TableCell>
-                    <TableCell sx={{ color: "#dc2626" }}>-{formatPortalCurrency(p.deductions ?? 0, "INR")}</TableCell>
-                    <TableCell sx={{ fontWeight: 800 }}>{formatPortalCurrency(p.netSalary ?? 0, "INR")}</TableCell>
+                    <TableCell>{formatPortalCurrency(p.grossSalary ?? p.basicSalary ?? 0, (p as any).currency || "INR")}</TableCell>
+                    <TableCell sx={{ color: "#dc2626" }}>-{formatPortalCurrency(p.deductions ?? 0, (p as any).currency || "INR")}</TableCell>
+                    <TableCell sx={{ fontWeight: 800 }}>{formatPortalCurrency(p.netSalary ?? 0, (p as any).currency || "INR")}</TableCell>
                     <TableCell>
                       <Chip label={p.status || "PAID"} size="small" color={p.status === "PAID" ? "success" : "default"} sx={{ fontWeight: 700 }} />
                     </TableCell>

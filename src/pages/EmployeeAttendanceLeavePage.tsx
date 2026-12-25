@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import Box from "@mui/material/Box";
 import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
@@ -33,6 +33,9 @@ import HistoryIcon from "@mui/icons-material/History";
 import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline";
 import CancelOutlinedIcon from "@mui/icons-material/CancelOutlined";
 import PendingActionsIcon from "@mui/icons-material/PendingActions";
+import ScheduleOutlinedIcon from "@mui/icons-material/ScheduleOutlined";
+import PublicOutlinedIcon from "@mui/icons-material/PublicOutlined";
+import WorkOutlineOutlinedIcon from "@mui/icons-material/WorkOutlineOutlined";
 
 import { tokens } from "../theme/tokens";
 import {
@@ -40,25 +43,49 @@ import {
   type AttendanceRecord,
   type LeaveBalance,
   type LeaveRequest,
+  type ShiftInfo,
 } from "../services/employeeSelfApi";
+import {
+  WEEKDAYS_ORDER,
+  WEEKDAY_LABELS,
+  formatDateSafe,
+  formatElapsedSince,
+  formatShiftDuration,
+  getWeekdayCode,
+  resolveShiftInfo,
+} from "../utils/shiftUtils";
+
+function formatClockForZone(timeZone: string): string {
+  try {
+    return new Date().toLocaleTimeString([], {
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      timeZone,
+    });
+  } catch {
+    return new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  }
+}
 
 export function EmployeeAttendanceLeavePage() {
   const [currentTab, setCurrentTab] = useState<number>(0);
   const [todayAttendance, setTodayAttendance] = useState<AttendanceRecord | null>(null);
   const [attendanceStatus, setAttendanceStatus] = useState<string>("NOT_CLOCKED_IN");
   const [recentAttendance, setRecentAttendance] = useState<AttendanceRecord[]>([]);
+  const [shiftInfo, setShiftInfo] = useState<ShiftInfo>(() => resolveShiftInfo(null, null));
   const [leaveBalances, setLeaveBalances] = useState<LeaveBalance[]>([]);
   const [leaves, setLeaves] = useState<LeaveRequest[]>([]);
 
   const [loading, setLoading] = useState(true);
   const [clockLoading, setClockLoading] = useState(false);
+  const [clockNote, setClockNote] = useState("");
   const [leaveDialogOpen, setLeaveDialogOpen] = useState(false);
   const [submittingLeave, setSubmittingLeave] = useState(false);
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; message: string } | null>(null);
 
-  const [currentTime, setCurrentTime] = useState<string>(
-    new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })
-  );
+  const [currentTime, setCurrentTime] = useState<string>(() => formatClockForZone("Asia/Kolkata"));
+  const [elapsedDuty, setElapsedDuty] = useState<string>("00:00:00");
 
   const [leaveForm, setLeaveForm] = useState({
     leaveType: "CASUAL",
@@ -68,38 +95,40 @@ export function EmployeeAttendanceLeavePage() {
   });
 
   useEffect(() => {
-    const timer = setInterval(() => {
-      setCurrentTime(
-        new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })
-      );
-    }, 1000);
+    const tz = shiftInfo.shiftTimezone || "Asia/Kolkata";
+    const updateTimers = () => {
+      setCurrentTime(formatClockForZone(tz));
+      if (attendanceStatus === "CLOCKED_IN" && todayAttendance?.checkInTime) {
+        setElapsedDuty(formatElapsedSince(todayAttendance.checkInTime));
+      }
+    };
+    updateTimers();
+    const timer = setInterval(updateTimers, 1000);
     return () => clearInterval(timer);
-  }, []);
+  }, [shiftInfo.shiftTimezone, attendanceStatus, todayAttendance?.checkInTime]);
 
   const loadData = async () => {
     setLoading(true);
     try {
-      const [attRes, balRes, leavesRes] = await Promise.allSettled([
-        employeeSelfApi.getAttendance(),
-        employeeSelfApi.getLeaveBalances(),
-        employeeSelfApi.getLeaves(),
+      const [attData, balData, leaveData] = await Promise.all([
+        employeeSelfApi.getAttendance().catch(() => null),
+        employeeSelfApi.getLeaveBalances().catch(() => []),
+        employeeSelfApi.getLeaves().catch(() => []),
       ]);
 
-      if (attRes.status === "fulfilled" && attRes.value) {
-        setTodayAttendance(attRes.value.today);
-        setAttendanceStatus(attRes.value.status || "NOT_CLOCKED_IN");
-        setRecentAttendance(attRes.value.recent || []);
+      if (attData) {
+        setTodayAttendance(attData.today);
+        setAttendanceStatus(attData.status || "NOT_CLOCKED_IN");
+        setRecentAttendance(Array.isArray(attData.recent) ? attData.recent : []);
+        if (attData.shift) {
+          setShiftInfo(resolveShiftInfo(attData.shift, null));
+        }
       }
-
-      if (balRes.status === "fulfilled" && Array.isArray(balRes.value)) {
-        setLeaveBalances(balRes.value);
-      }
-
-      if (leavesRes.status === "fulfilled" && Array.isArray(leavesRes.value)) {
-        setLeaves(leavesRes.value);
-      }
+      setLeaveBalances(Array.isArray(balData) ? balData : []);
+      setLeaves(Array.isArray(leaveData) ? leaveData : []);
     } catch (err) {
-      console.error("Failed to load attendance & leaves", err);
+      console.error("Failed to load attendance/leaves:", err);
+      setFeedback({ type: "error", message: "Could not load attendance records. Please refresh." });
     } finally {
       setLoading(false);
     }
@@ -113,11 +142,23 @@ export function EmployeeAttendanceLeavePage() {
     setClockLoading(true);
     setFeedback(null);
     try {
-      const att = await employeeSelfApi.clockIn();
+      const att = await employeeSelfApi.clockIn(clockNote.trim() || undefined);
       setTodayAttendance(att);
       setAttendanceStatus("CLOCKED_IN");
-      setFeedback({ type: "success", message: "Clocked in successfully! Have a great working day." });
-      loadData();
+      setClockNote("");
+      setFeedback({
+        type: "success",
+        message:
+          att?.status === "LATE"
+            ? "Clocked in successfully (marked late relative to shift start)."
+            : "Clocked in successfully! Your duty timer is now active.",
+      });
+      const updated = await employeeSelfApi.getAttendance();
+      if (updated) {
+        setTodayAttendance(updated.today);
+        setAttendanceStatus(updated.status || "CLOCKED_IN");
+        setRecentAttendance(Array.isArray(updated.recent) ? updated.recent : []);
+      }
     } catch (err: any) {
       setFeedback({ type: "error", message: err?.response?.data?.message || "Failed to clock in." });
     } finally {
@@ -129,11 +170,17 @@ export function EmployeeAttendanceLeavePage() {
     setClockLoading(true);
     setFeedback(null);
     try {
-      const att = await employeeSelfApi.clockOut();
+      const att = await employeeSelfApi.clockOut(clockNote.trim() || undefined);
       setTodayAttendance(att);
       setAttendanceStatus("CLOCKED_OUT");
-      setFeedback({ type: "success", message: "Clocked out successfully! Great job today." });
-      loadData();
+      setClockNote("");
+      setFeedback({ type: "success", message: "Clocked out successfully! Attendance logged for today." });
+      const updated = await employeeSelfApi.getAttendance();
+      if (updated) {
+        setTodayAttendance(updated.today);
+        setAttendanceStatus(updated.status || "CLOCKED_OUT");
+        setRecentAttendance(Array.isArray(updated.recent) ? updated.recent : []);
+      }
     } catch (err: any) {
       setFeedback({ type: "error", message: err?.response?.data?.message || "Failed to clock out." });
     } finally {
@@ -148,442 +195,617 @@ export function EmployeeAttendanceLeavePage() {
     try {
       await employeeSelfApi.applyLeave(leaveForm);
       setLeaveDialogOpen(false);
-      setFeedback({ type: "success", message: "Leave application submitted for approval." });
-      loadData();
+      setLeaveForm({ ...leaveForm, reason: "" });
+      setFeedback({ type: "success", message: "Leave request submitted successfully for review!" });
+      await loadData();
     } catch (err: any) {
-      setFeedback({ type: "error", message: err?.response?.data?.message || "Failed to apply for leave." });
+      setFeedback({ type: "error", message: err?.response?.data?.message || "Failed to submit leave request." });
     } finally {
       setSubmittingLeave(false);
     }
   };
 
-  const getAttendanceStatusBadge = (status: string) => {
-    switch (status) {
-      case "CLOCKED_IN":
-      case "PRESENT":
-        return <Chip label="Present / Working" color="success" size="small" sx={{ fontWeight: 700 }} />;
-      case "CLOCKED_OUT":
-        return <Chip label="Day Completed" color="info" size="small" sx={{ fontWeight: 700 }} />;
-      case "HALF_DAY":
-        return <Chip label="Half Day" color="warning" size="small" sx={{ fontWeight: 700 }} />;
-      case "LATE":
-        return <Chip label="Late Check-in" color="warning" size="small" sx={{ fontWeight: 700 }} />;
-      case "ON_LEAVE":
-        return <Chip label="On Approved Leave" color="secondary" size="small" sx={{ fontWeight: 700 }} />;
-      case "ABSENT":
-        return <Chip label="Absent" color="error" size="small" sx={{ fontWeight: 700 }} />;
-      default:
-        return <Chip label="Not Clocked In" color="default" size="small" sx={{ fontWeight: 600 }} />;
-    }
-  };
+  const scheduledDaysSet = useMemo(
+    () =>
+      new Set(
+        (shiftInfo.shiftWorkDays || "MON,TUE,WED,THU,FRI,SAT")
+          .split(",")
+          .map((d) => d.trim().toUpperCase())
+          .filter(Boolean)
+      ),
+    [shiftInfo.shiftWorkDays]
+  );
 
-  const getLeaveStatusChip = (status: string) => {
+  const todayCode = useMemo(() => getWeekdayCode(undefined, shiftInfo.shiftTimezone), [shiftInfo.shiftTimezone]);
+  const isTodayWorkday = scheduledDaysSet.has(todayCode);
+  const isClockedIn = attendanceStatus === "CLOCKED_IN";
+  const isClockedOut = attendanceStatus === "CLOCKED_OUT";
+
+  const statusColor = (status: string) => {
     switch (status?.toUpperCase()) {
       case "APPROVED":
-        return <Chip icon={<CheckCircleOutlineIcon />} label="Approved" color="success" size="small" sx={{ fontWeight: 700 }} />;
+      case "PRESENT":
+      case "CLOCKED_OUT":
+        return "success";
       case "REJECTED":
-        return <Chip icon={<CancelOutlinedIcon />} label="Rejected" color="error" size="small" sx={{ fontWeight: 700 }} />;
+      case "ABSENT":
+        return "error";
+      case "PENDING":
+      case "LATE":
+      case "HALF_DAY":
+        return "warning";
+      case "CLOCKED_IN":
+        return "info";
       default:
-        return <Chip icon={<PendingActionsIcon />} label="Pending Review" color="warning" size="small" sx={{ fontWeight: 700 }} />;
+        return "default";
     }
   };
 
+  if (loading && !todayAttendance && recentAttendance.length === 0) {
+    return (
+      <Box sx={{ display: "flex", justifyContent: "center", alignItems: "center", minHeight: 380 }}>
+        <CircularProgress />
+      </Box>
+    );
+  }
+
   return (
-    <Box sx={{ p: { xs: 2, sm: 3 }, display: "grid", gap: 3 }}>
-      {/* Page Header */}
-      <Box sx={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 2 }}>
+    <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
+      {/* Header Row */}
+      <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 2 }}>
         <Box>
-          <Typography variant="h5" fontWeight={800} color={tokens.colors.secondary[900]}>
-            Attendance & Leave Management
+          <Typography variant="h5" fontWeight={800} sx={{ color: tokens.colors.secondary[900] }}>
+            Shift Schedule, Attendance &amp; Leaves
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            Daily time tracking, clock-in records, personal leave balances, and absence requests
+            Clock in/out against your CRM-assigned shift schedule, monitor duty hours, and manage leave requests
           </Typography>
         </Box>
         <Button
           variant="contained"
           startIcon={<AddCircleOutlineIcon />}
           onClick={() => setLeaveDialogOpen(true)}
-          sx={{ fontWeight: 700, borderRadius: tokens.borderRadius.md }}
+          sx={{
+            bgcolor: tokens.colors.primary.main,
+            borderRadius: "10px",
+            fontWeight: 700,
+            textTransform: "none",
+            px: 2.5,
+            py: 1.1,
+            "&:hover": { bgcolor: tokens.colors.primary[700] },
+          }}
         >
           Apply for Leave
         </Button>
       </Box>
 
       {feedback && (
-        <Alert severity={feedback.type} onClose={() => setFeedback(null)} sx={{ borderRadius: tokens.borderRadius.md }}>
+        <Alert severity={feedback.type} onClose={() => setFeedback(null)} sx={{ borderRadius: "10px" }}>
           {feedback.message}
         </Alert>
       )}
 
-      {/* Top Section: Daily Clock Card + Leave Quotas Card */}
-      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "1.2fr 1.8fr" }, gap: 3 }}>
-        {/* Clock In / Out Card */}
+      {/* Top Two-Column Grid: Work Day Clock + Assigned Shift & Weekly Roster */}
+      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", lg: "1.15fr 1fr" }, gap: 3 }}>
+        {/* Left Card: Live Duty Clock */}
         <Card
           sx={{
-            borderRadius: tokens.borderRadius.lg,
+            borderRadius: `${tokens.borderRadius.lg}px`,
             border: `1px solid ${tokens.colors.secondary[200]}`,
+            bgcolor: "#ffffff",
             boxShadow: tokens.shadows.sm,
-            p: 3,
-            display: "flex",
-            flexDirection: "column",
-            justifyContent: "space-between",
           }}
         >
-          <Box>
-            <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 2 }}>
+          <CardContent sx={{ p: { xs: 2.5, sm: 3 } }}>
+            <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: 2, mb: 2.5 }}>
               <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
-                <AccessTimeFilledIcon sx={{ color: tokens.colors.primary.main, fontSize: 28 }} />
-                <Typography variant="h6" fontWeight={700}>
-                  Work Day Clock
-                </Typography>
+                <Box
+                  sx={{
+                    width: 46,
+                    height: 46,
+                    borderRadius: "12px",
+                    bgcolor: isClockedIn ? "#ecfdf5" : tokens.colors.primary[50],
+                    color: isClockedIn ? "#059669" : tokens.colors.primary.main,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  <AccessTimeFilledIcon />
+                </Box>
+                <Box>
+                  <Typography variant="caption" color="text.secondary" fontWeight={700} sx={{ textTransform: "uppercase" }}>
+                    {new Date().toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "short", year: "numeric" })}
+                  </Typography>
+                  <Typography variant="h5" fontWeight={800} sx={{ color: tokens.colors.secondary[900], letterSpacing: "-0.02em" }}>
+                    {currentTime}
+                  </Typography>
+                </Box>
               </Box>
-              {getAttendanceStatusBadge(attendanceStatus)}
+
+              <Chip
+                label={
+                  isClockedIn
+                    ? todayAttendance?.status === "LATE"
+                      ? "CLOCKED IN (LATE)"
+                      : "CLOCKED IN (ACTIVE)"
+                    : isClockedOut
+                    ? "SHIFT COMPLETED"
+                    : isTodayWorkday
+                    ? "READY TO CLOCK IN"
+                    : "WEEKLY OFF DAY"
+                }
+                color={
+                  isClockedIn
+                    ? todayAttendance?.status === "LATE"
+                      ? "warning"
+                      : "success"
+                    : isClockedOut
+                    ? "primary"
+                    : "default"
+                }
+                sx={{ fontWeight: 800, borderRadius: "8px" }}
+              />
             </Box>
 
-            <Typography variant="h3" fontWeight={800} sx={{ fontFamily: "monospace", color: tokens.colors.secondary[900], my: 1 }}>
-              {currentTime}
-            </Typography>
-            <Typography variant="body2" color="text.secondary">
-              Today: {new Date().toLocaleDateString(undefined, { weekday: "long", year: "numeric", month: "long", day: "numeric" })}
-            </Typography>
-
-            <Divider sx={{ my: 2 }} />
-
-            <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 2 }}>
+            {/* Metrics Bar */}
+            <Box
+              sx={{
+                display: "grid",
+                gridTemplateColumns: "repeat(3, 1fr)",
+                gap: 1.5,
+                p: 2,
+                borderRadius: "12px",
+                bgcolor: tokens.colors.secondary[50],
+                border: `1px solid ${tokens.colors.secondary[200]}`,
+                mb: 2.5,
+              }}
+            >
               <Box>
-                <Typography variant="caption" color="text.secondary" fontWeight={600}>
-                  Check In Time
+                <Typography variant="caption" color="text.secondary" fontWeight={700} display="block">
+                  Check-In
                 </Typography>
-                <Typography variant="body1" fontWeight={700} color={tokens.colors.secondary[900]}>
+                <Typography variant="body1" fontWeight={800} sx={{ color: tokens.colors.secondary[900] }}>
                   {todayAttendance?.checkInTime
                     ? new Date(todayAttendance.checkInTime).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
                     : "—"}
                 </Typography>
               </Box>
               <Box>
-                <Typography variant="caption" color="text.secondary" fontWeight={600}>
-                  Check Out Time
+                <Typography variant="caption" color="text.secondary" fontWeight={700} display="block">
+                  Check-Out
                 </Typography>
-                <Typography variant="body1" fontWeight={700} color={tokens.colors.secondary[900]}>
+                <Typography variant="body1" fontWeight={800} sx={{ color: tokens.colors.secondary[900] }}>
                   {todayAttendance?.checkOutTime
                     ? new Date(todayAttendance.checkOutTime).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
                     : "—"}
                 </Typography>
               </Box>
+              <Box>
+                <Typography variant="caption" color="text.secondary" fontWeight={700} display="block">
+                  {isClockedIn ? "Live Elapsed" : "Hours Logged"}
+                </Typography>
+                <Typography variant="body1" fontWeight={800} sx={{ color: isClockedIn ? "#059669" : tokens.colors.primary.main, fontFamily: isClockedIn ? "monospace" : "inherit" }}>
+                  {isClockedIn
+                    ? elapsedDuty
+                    : todayAttendance?.workingHours != null
+                    ? `${todayAttendance.workingHours.toFixed(2)} hrs`
+                    : "—"}
+                </Typography>
+              </Box>
             </Box>
 
-            {todayAttendance?.workingHours != null && (
-              <Box sx={{ mt: 1.5, p: 1.5, bgcolor: tokens.colors.primary[50], borderRadius: tokens.borderRadius.md }}>
-                <Typography variant="caption" sx={{ color: tokens.colors.primary[900], fontWeight: 700 }}>
-                  Working Hours Logged: {todayAttendance.workingHours.toFixed(2)} hrs
+            {/* Optional Note + Action Button */}
+            {!isClockedOut && (
+              <Box sx={{ display: "flex", gap: 1.5, flexDirection: { xs: "column", sm: "row" }, alignItems: { xs: "stretch", sm: "center" } }}>
+                <TextField
+                  size="small"
+                  fullWidth
+                  placeholder={isClockedIn ? "Optional checkout handover note..." : "Optional check-in note (e.g. Working from hub)..."}
+                  value={clockNote}
+                  onChange={(e) => setClockNote(e.target.value)}
+                  sx={{ "& .MuiOutlinedInput-root": { borderRadius: "10px" } }}
+                />
+                {isClockedIn ? (
+                  <Button
+                    variant="contained"
+                    color="error"
+                    startIcon={<LogoutIcon />}
+                    disabled={clockLoading}
+                    onClick={handleClockOut}
+                    sx={{ fontWeight: 800, borderRadius: "10px", px: 3, py: 1.05, textTransform: "none", whiteSpace: "nowrap" }}
+                  >
+                    {clockLoading ? "Clocking out..." : "Clock Out"}
+                  </Button>
+                ) : (
+                  <Button
+                    variant="contained"
+                    startIcon={<LoginIcon />}
+                    disabled={clockLoading}
+                    onClick={handleClockIn}
+                    sx={{
+                      bgcolor: "#10b981",
+                      fontWeight: 800,
+                      borderRadius: "10px",
+                      px: 3,
+                      py: 1.05,
+                      textTransform: "none",
+                      whiteSpace: "nowrap",
+                      "&:hover": { bgcolor: "#059669" },
+                    }}
+                  >
+                    {clockLoading ? "Clocking in..." : "Clock In Now"}
+                  </Button>
+                )}
+              </Box>
+            )}
+
+            {isClockedOut && (
+              <Box sx={{ p: 1.5, borderRadius: "10px", bgcolor: "#f0fdf4", border: "1px solid #bbf7d0" }}>
+                <Typography variant="body2" fontWeight={700} color="#166534">
+                  Today's attendance is completed ({todayAttendance?.workingHours ? `${todayAttendance.workingHours.toFixed(2)} hrs logged` : "Checked out"}).
+                  {todayAttendance?.notes ? ` Note: ${todayAttendance.notes}` : ""}
                 </Typography>
               </Box>
             )}
-          </Box>
-
-          <Box sx={{ display: "flex", gap: 1.5, mt: 3 }}>
-            <Button
-              variant="contained"
-              color="success"
-              fullWidth
-              startIcon={<LoginIcon />}
-              onClick={handleClockIn}
-              disabled={clockLoading || attendanceStatus === "CLOCKED_IN"}
-              sx={{ fontWeight: 700 }}
-            >
-              {clockLoading ? <CircularProgress size={20} color="inherit" /> : "Clock In"}
-            </Button>
-            <Button
-              variant="outlined"
-              color="error"
-              fullWidth
-              startIcon={<LogoutIcon />}
-              onClick={handleClockOut}
-              disabled={clockLoading || attendanceStatus !== "CLOCKED_IN"}
-              sx={{ fontWeight: 700 }}
-            >
-              Clock Out
-            </Button>
-          </Box>
+          </CardContent>
         </Card>
 
-        {/* Leave Balances Grid Card */}
+        {/* Right Card: CRM-Controlled Shift Schedule */}
         <Card
           sx={{
-            borderRadius: tokens.borderRadius.lg,
+            borderRadius: `${tokens.borderRadius.lg}px`,
             border: `1px solid ${tokens.colors.secondary[200]}`,
+            bgcolor: "#ffffff",
             boxShadow: tokens.shadows.sm,
-            p: 3,
           }}
         >
-          <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 2 }}>
-            <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
-              <FactCheckIcon sx={{ color: tokens.colors.primary.main, fontSize: 28 }} />
-              <Typography variant="h6" fontWeight={700}>
-                Leave Quotas & Balances
-              </Typography>
-            </Box>
-            <Button size="small" variant="text" onClick={loadData} sx={{ fontWeight: 600 }}>
-              Refresh
-            </Button>
-          </Box>
-
-          {loading ? (
-            <Box sx={{ py: 4, textAlign: "center" }}>
-              <CircularProgress size={32} />
-            </Box>
-          ) : leaveBalances.length === 0 ? (
-            <Alert severity="info" sx={{ mt: 2 }}>
-              Standard company leave policy applies. Contact HR if your quota balances are not listed.
-            </Alert>
-          ) : (
-            <Box
-              sx={{
-                display: "grid",
-                gridTemplateColumns: { xs: "1fr", sm: "repeat(2, 1fr)", lg: "repeat(3, 1fr)" },
-                gap: 2,
-                mt: 1,
-              }}
-            >
-              {leaveBalances.map((b) => (
-                <Card
-                  key={b.id || b.leaveType}
-                  variant="outlined"
+          <CardContent sx={{ p: { xs: 2.5, sm: 3 } }}>
+            <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 1.5, mb: 2 }}>
+              <Box sx={{ display: "flex", alignItems: "center", gap: 1.25 }}>
+                <Box
                   sx={{
-                    p: 2,
-                    borderRadius: tokens.borderRadius.md,
-                    bgcolor: "action.hover",
+                    width: 42,
+                    height: 42,
+                    borderRadius: "10px",
+                    bgcolor: tokens.colors.primary[50],
+                    color: tokens.colors.primary.main,
                     display: "flex",
-                    flexDirection: "column",
-                    justifyContent: "space-between",
+                    alignItems: "center",
+                    justifyContent: "center",
                   }}
                 >
-                  <Box>
-                    <Typography variant="subtitle2" fontWeight={700} color={tokens.colors.secondary[800]}>
-                      {b.leaveType} LEAVE
-                    </Typography>
-                    <Typography variant="caption" color="text.secondary">
-                      Allocated: {b.allocationDays} days
-                    </Typography>
-                  </Box>
-                  <Box sx={{ mt: 2, display: "flex", alignItems: "baseline", justifyContent: "space-between" }}>
-                    <Typography variant="h4" fontWeight={800} color={tokens.colors.primary.main}>
-                      {b.remainingDays}
-                    </Typography>
-                    <Typography variant="caption" color="text.secondary" fontWeight={600}>
-                      {b.usedDays} used
-                    </Typography>
-                  </Box>
-                </Card>
-              ))}
+                  <ScheduleOutlinedIcon />
+                </Box>
+                <Box>
+                  <Typography variant="subtitle1" fontWeight={800} sx={{ color: tokens.colors.secondary[900] }}>
+                    {shiftInfo.shiftName}
+                  </Typography>
+                  <Typography variant="caption" color="text.secondary" fontWeight={600}>
+                    Managed by HR / Admin in CRM
+                  </Typography>
+                </Box>
+              </Box>
+              <Chip
+                label={shiftInfo.workMode}
+                size="small"
+                color={shiftInfo.workMode === "REMOTE" ? "warning" : shiftInfo.workMode === "HYBRID" ? "info" : "success"}
+                sx={{ fontWeight: 800, borderRadius: "8px" }}
+              />
             </Box>
-          )}
+
+            <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 1.5, mb: 2 }}>
+              <Box sx={{ p: 1.5, borderRadius: "10px", bgcolor: tokens.colors.secondary[50], border: `1px solid ${tokens.colors.secondary[200]}` }}>
+                <Typography variant="caption" color="text.secondary" fontWeight={700} display="block">
+                  Shift Timing
+                </Typography>
+                <Typography variant="body2" fontWeight={800} sx={{ color: tokens.colors.secondary[900] }}>
+                  {shiftInfo.shiftStartTime} – {shiftInfo.shiftEndTime}
+                </Typography>
+                <Typography variant="caption" color="text.secondary">
+                  {formatShiftDuration(shiftInfo.shiftStartTime, shiftInfo.shiftEndTime)} duty window
+                </Typography>
+              </Box>
+
+              <Box sx={{ p: 1.5, borderRadius: "10px", bgcolor: tokens.colors.secondary[50], border: `1px solid ${tokens.colors.secondary[200]}` }}>
+                <Typography variant="caption" color="text.secondary" fontWeight={700} display="block">
+                  Shift Timezone
+                </Typography>
+                <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, mt: 0.25 }}>
+                  <PublicOutlinedIcon sx={{ fontSize: 16, color: tokens.colors.primary.main }} />
+                  <Typography variant="body2" fontWeight={800} sx={{ color: tokens.colors.secondary[900] }}>
+                    {shiftInfo.shiftTimezone}
+                  </Typography>
+                </Box>
+                <Typography variant="caption" color="text.secondary">
+                  {isTodayWorkday ? "Today is a scheduled workday" : "Today is scheduled Weekly Off"}
+                </Typography>
+              </Box>
+            </Box>
+
+            {/* Weekly Roster Strip */}
+            <Typography variant="caption" color="text.secondary" fontWeight={700} sx={{ display: "block", mb: 1 }}>
+              Weekly Working Schedule
+            </Typography>
+            <Box sx={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", gap: 0.75, mb: shiftInfo.shiftNotes ? 2 : 0 }}>
+              {WEEKDAYS_ORDER.map((day) => {
+                const isWorking = scheduledDaysSet.has(day);
+                const isToday = day === todayCode;
+                return (
+                  <Box
+                    key={day}
+                    sx={{
+                      py: 0.9,
+                      textAlign: "center",
+                      borderRadius: "8px",
+                      border: isToday ? `2px solid ${tokens.colors.primary.main}` : `1px solid ${tokens.colors.secondary[200]}`,
+                      bgcolor: isWorking ? tokens.colors.primary[50] : tokens.colors.secondary[50],
+                    }}
+                  >
+                    <Typography
+                      variant="caption"
+                      fontWeight={800}
+                      display="block"
+                      sx={{ color: isWorking ? tokens.colors.primary[700] : tokens.colors.secondary[400] }}
+                    >
+                      {WEEKDAY_LABELS[day]}
+                    </Typography>
+                    <Typography
+                      variant="caption"
+                      sx={{
+                        fontSize: "0.62rem",
+                        fontWeight: 700,
+                        color: isWorking ? "#059669" : tokens.colors.secondary[400],
+                      }}
+                    >
+                      {isWorking ? "Work" : "Off"}
+                    </Typography>
+                  </Box>
+                );
+              })}
+            </Box>
+
+            {shiftInfo.shiftNotes && (
+              <Box sx={{ p: 1.5, borderRadius: "10px", bgcolor: "#f8fafc", border: "1px dashed #cbd5e1" }}>
+                <Box sx={{ display: "flex", alignItems: "center", gap: 0.75, mb: 0.25 }}>
+                  <WorkOutlineOutlinedIcon sx={{ fontSize: 15, color: tokens.colors.primary.main }} />
+                  <Typography variant="caption" fontWeight={800} color={tokens.colors.secondary[800]}>
+                    Shift Instructions
+                  </Typography>
+                </Box>
+                <Typography variant="caption" color="text.secondary">
+                  {shiftInfo.shiftNotes}
+                </Typography>
+              </Box>
+            )}
+          </CardContent>
         </Card>
       </Box>
 
-      {/* Main Tabs: Attendance Records & Leave Applications */}
-      <Card
-        sx={{
-          borderRadius: tokens.borderRadius.lg,
-          border: `1px solid ${tokens.colors.secondary[200]}`,
-          boxShadow: tokens.shadows.sm,
-          overflow: "hidden",
-        }}
-      >
-        <Box sx={{ borderBottom: 1, borderColor: "divider", px: 2 }}>
-          <Tabs value={currentTab} onChange={(_, val) => setCurrentTab(val)} textColor="primary" indicatorColor="primary">
-            <Tab
-              icon={<HistoryIcon />}
-              iconPosition="start"
-              label={`Attendance History (${recentAttendance.length})`}
-              sx={{ fontWeight: 700 }}
-            />
-            <Tab
-              icon={<EventAvailableIcon />}
-              iconPosition="start"
-              label={`My Leave Requests (${leaves.length})`}
-              sx={{ fontWeight: 700 }}
-            />
-          </Tabs>
-        </Box>
+      {/* Tabs Container */}
+      <Box sx={{ borderBottom: 1, borderColor: "divider" }}>
+        <Tabs value={currentTab} onChange={(_, v) => setCurrentTab(v)} sx={{ "& .MuiTab-root": { fontWeight: 700, textTransform: "none", fontSize: "0.95rem" } }}>
+          <Tab icon={<HistoryIcon />} iconPosition="start" label="Attendance History" />
+          <Tab icon={<FactCheckIcon />} iconPosition="start" label="Leave Balances & Requests" />
+        </Tabs>
+      </Box>
 
-        {/* Tab 0: Attendance Records */}
-        {currentTab === 0 && (
-          <TableContainer sx={{ overflowX: "auto", width: "100%" }}>
-            <Table sx={{ minWidth: 650 }}>
+      {/* TAB 0: ATTENDANCE HISTORY */}
+      {currentTab === 0 && (
+        <Card sx={{ borderRadius: `${tokens.borderRadius.lg}px`, border: `1px solid ${tokens.colors.secondary[200]}`, overflow: "hidden" }}>
+          <TableContainer sx={{ overflowX: "auto" }}>
+            <Table sx={{ minWidth: 720 }}>
               <TableHead sx={{ bgcolor: tokens.colors.secondary[50] }}>
                 <TableRow>
                   <TableCell sx={{ fontWeight: 700 }}>Date</TableCell>
+                  <TableCell sx={{ fontWeight: 700 }}>Day</TableCell>
                   <TableCell sx={{ fontWeight: 700 }}>Check-In Time</TableCell>
                   <TableCell sx={{ fontWeight: 700 }}>Check-Out Time</TableCell>
-                  <TableCell sx={{ fontWeight: 700 }}>Total Working Hours</TableCell>
+                  <TableCell sx={{ fontWeight: 700 }}>Total Hours</TableCell>
                   <TableCell sx={{ fontWeight: 700 }}>Status</TableCell>
+                  <TableCell sx={{ fontWeight: 700 }}>Notes</TableCell>
                 </TableRow>
               </TableHead>
               <TableBody>
                 {recentAttendance.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={5} sx={{ textAlign: "center", py: 4, color: "text.secondary" }}>
-                      No attendance records found yet.
+                    <TableCell colSpan={7} sx={{ textAlign: "center", py: 5, color: "text.secondary" }}>
+                      No recent attendance logs found. Use the Clock In panel above to start your day.
                     </TableCell>
                   </TableRow>
                 ) : (
-                  recentAttendance.map((rec) => (
-                    <TableRow key={rec.id} hover>
-                      <TableCell sx={{ fontWeight: 600 }}>
-                        {rec.attendanceDate ? new Date(rec.attendanceDate).toLocaleDateString() : "—"}
+                  recentAttendance.map((att) => (
+                    <TableRow key={att.id} hover>
+                      <TableCell sx={{ fontWeight: 700 }}>{formatDateSafe(att.attendanceDate)}</TableCell>
+                      <TableCell sx={{ color: "text.secondary", fontWeight: 600 }}>
+                        {WEEKDAY_LABELS[getWeekdayCode(att.attendanceDate, shiftInfo.shiftTimezone)] || "—"}
                       </TableCell>
                       <TableCell>
-                        {rec.checkInTime ? new Date(rec.checkInTime).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "—"}
+                        {att.checkInTime ? new Date(att.checkInTime).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "—"}
                       </TableCell>
                       <TableCell>
-                        {rec.checkOutTime ? new Date(rec.checkOutTime).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "—"}
+                        {att.checkOutTime ? new Date(att.checkOutTime).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "—"}
+                      </TableCell>
+                      <TableCell sx={{ fontWeight: 700 }}>
+                        {att.workingHours != null ? `${att.workingHours.toFixed(2)} hrs` : "—"}
                       </TableCell>
                       <TableCell>
-                        {rec.workingHours != null ? `${rec.workingHours.toFixed(2)} hrs` : "—"}
+                        <Chip
+                          label={att.status}
+                          color={statusColor(att.status) as any}
+                          size="small"
+                          sx={{ fontWeight: 700, borderRadius: "6px" }}
+                        />
                       </TableCell>
-                      <TableCell>{getAttendanceStatusBadge(rec.status)}</TableCell>
+                      <TableCell sx={{ color: "text.secondary", fontSize: "0.8125rem", maxWidth: 220 }}>
+                        {att.notes || "—"}
+                      </TableCell>
                     </TableRow>
                   ))
                 )}
               </TableBody>
             </Table>
           </TableContainer>
-        )}
+        </Card>
+      )}
 
-        {/* Tab 1: Leave Requests */}
-        {currentTab === 1 && (
-          <TableContainer sx={{ overflowX: "auto", width: "100%" }}>
-            <Table sx={{ minWidth: 700 }}>
-              <TableHead sx={{ bgcolor: tokens.colors.secondary[50] }}>
-                <TableRow>
-                  <TableCell sx={{ fontWeight: 700 }}>Leave Type</TableCell>
-                  <TableCell sx={{ fontWeight: 700 }}>Start Date</TableCell>
-                  <TableCell sx={{ fontWeight: 700 }}>End Date</TableCell>
-                  <TableCell sx={{ fontWeight: 700 }}>Reason / Purpose</TableCell>
-                  <TableCell sx={{ fontWeight: 700 }}>Status</TableCell>
-                  <TableCell sx={{ fontWeight: 700 }}>Review Notes</TableCell>
-                </TableRow>
-              </TableHead>
-              <TableBody>
-                {leaves.length === 0 ? (
+      {/* TAB 1: LEAVE BALANCES & REQUESTS */}
+      {currentTab === 1 && (
+        <Box sx={{ display: "grid", gap: 3 }}>
+          <Box sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: 2 }}>
+            {leaveBalances.length === 0 ? (
+              <Card sx={{ p: 3, borderRadius: `${tokens.borderRadius.lg}px`, border: `1px solid ${tokens.colors.secondary[200]}`, gridColumn: "1 / -1" }}>
+                <Typography color="text.secondary">No leave quota balances configured yet. HR can allocate quotas in CRM.</Typography>
+              </Card>
+            ) : (
+              leaveBalances.map((b) => (
+                <Card key={b.id} sx={{ borderRadius: `${tokens.borderRadius.lg}px`, border: `1px solid ${tokens.colors.secondary[200]}`, p: 2.5 }}>
+                  <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 1 }}>
+                    <Typography variant="subtitle2" fontWeight={800} color={tokens.colors.primary.main}>
+                      {b.leaveType} LEAVE
+                    </Typography>
+                    <EventAvailableIcon color="primary" fontSize="small" />
+                  </Box>
+                  <Typography variant="h4" fontWeight={900} sx={{ color: tokens.colors.secondary[900], mb: 0.5 }}>
+                    {b.remainingDays} <Typography component="span" variant="caption" color="text.secondary" fontWeight={700}>Days Left</Typography>
+                  </Typography>
+                  <Divider sx={{ my: 1.5 }} />
+                  <Box sx={{ display: "flex", justifyContent: "space-between", fontSize: "0.75rem", color: "text.secondary" }}>
+                    <span>Total Allocated: <b>{b.allocationDays}</b></span>
+                    <span>Used: <b>{b.usedDays}</b></span>
+                  </Box>
+                </Card>
+              ))
+            )}
+          </Box>
+
+          <Card sx={{ borderRadius: `${tokens.borderRadius.lg}px`, border: `1px solid ${tokens.colors.secondary[200]}`, overflow: "hidden" }}>
+            <Box sx={{ p: 2.5, bgcolor: tokens.colors.secondary[50], borderBottom: `1px solid ${tokens.colors.secondary[200]}` }}>
+              <Typography variant="subtitle1" fontWeight={800}>
+                Leave Application History ({leaves.length})
+              </Typography>
+            </Box>
+            <TableContainer sx={{ overflowX: "auto" }}>
+              <Table sx={{ minWidth: 650 }}>
+                <TableHead sx={{ bgcolor: tokens.colors.secondary[50] }}>
                   <TableRow>
-                    <TableCell colSpan={6} sx={{ textAlign: "center", py: 4, color: "text.secondary" }}>
-                      No leave requests submitted yet. Use "Apply for Leave" above to create one.
-                    </TableCell>
+                    <TableCell sx={{ fontWeight: 700 }}>Leave Type</TableCell>
+                    <TableCell sx={{ fontWeight: 700 }}>Start Date</TableCell>
+                    <TableCell sx={{ fontWeight: 700 }}>End Date</TableCell>
+                    <TableCell sx={{ fontWeight: 700 }}>Reason</TableCell>
+                    <TableCell sx={{ fontWeight: 700 }}>Status</TableCell>
+                    <TableCell sx={{ fontWeight: 700 }}>Manager Notes</TableCell>
                   </TableRow>
-                ) : (
-                  leaves.map((l) => (
-                    <TableRow key={l.id} hover>
-                      <TableCell sx={{ fontWeight: 700, color: tokens.colors.primary.main }}>
-                        {l.leaveType}
-                      </TableCell>
-                      <TableCell sx={{ whiteSpace: "nowrap" }}>
-                        {l.startDate ? new Date(l.startDate).toLocaleDateString() : "—"}
-                      </TableCell>
-                      <TableCell sx={{ whiteSpace: "nowrap" }}>
-                        {l.endDate ? new Date(l.endDate).toLocaleDateString() : "—"}
-                      </TableCell>
-                      <TableCell sx={{ maxWidth: 280, wordBreak: "break-word" }}>
-                        {l.reason || "—"}
-                      </TableCell>
-                      <TableCell>{getLeaveStatusChip(l.status)}</TableCell>
-                      <TableCell sx={{ color: "text.secondary", fontSize: "0.8125rem" }}>
-                        {l.reviewNotes || "—"}
+                </TableHead>
+                <TableBody>
+                  {leaves.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={6} sx={{ textAlign: "center", py: 5, color: "text.secondary" }}>
+                        You haven't submitted any leave applications yet.
                       </TableCell>
                     </TableRow>
-                  ))
-                )}
-              </TableBody>
-            </Table>
-          </TableContainer>
-        )}
-      </Card>
+                  ) : (
+                    leaves.map((l) => (
+                      <TableRow key={l.id} hover>
+                        <TableCell>
+                          <Chip label={l.leaveType} size="small" sx={{ fontWeight: 700, bgcolor: tokens.colors.primary[50], color: tokens.colors.primary.main }} />
+                        </TableCell>
+                        <TableCell sx={{ whiteSpace: "nowrap" }}>{formatDateSafe(l.startDate)}</TableCell>
+                        <TableCell sx={{ whiteSpace: "nowrap" }}>{formatDateSafe(l.endDate)}</TableCell>
+                        <TableCell sx={{ maxWidth: 260, wordBreak: "break-word" }}>{l.reason || "—"}</TableCell>
+                        <TableCell>
+                          <Chip
+                            label={l.status}
+                            color={statusColor(l.status) as any}
+                            size="small"
+                            icon={
+                              l.status === "APPROVED" ? (
+                                <CheckCircleOutlineIcon />
+                              ) : l.status === "REJECTED" ? (
+                                <CancelOutlinedIcon />
+                              ) : (
+                                <PendingActionsIcon />
+                              )
+                            }
+                            sx={{ fontWeight: 700 }}
+                          />
+                        </TableCell>
+                        <TableCell sx={{ color: "text.secondary", fontSize: "0.8125rem" }}>
+                          {l.reviewNotes || "—"}
+                        </TableCell>
+                      </TableRow>
+                    ))
+                  )}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          </Card>
+        </Box>
+      )}
 
-      {/* Apply Leave Dialog */}
-      <Dialog
-        open={leaveDialogOpen}
-        onClose={() => setLeaveDialogOpen(false)}
-        maxWidth="sm"
-        fullWidth
-        PaperProps={{ sx: { borderRadius: tokens.borderRadius.lg } }}
-      >
-        <DialogTitle sx={{ display: "flex", alignItems: "center", gap: 1.5, pb: 1 }}>
-          <AddCircleOutlineIcon color="primary" />
-          <Typography variant="h6" fontWeight={700}>
-            Apply for Leave of Absence
-          </Typography>
-        </DialogTitle>
-        <DialogContent dividers>
-          <Box component="form" id="apply-leave-form" onSubmit={handleApplyLeave} sx={{ display: "grid", gap: 2.5, pt: 1 }}>
-            <TextField
-              select
-              label="Leave Type"
-              fullWidth
-              size="small"
-              value={leaveForm.leaveType}
-              onChange={(e) => setLeaveForm({ ...leaveForm, leaveType: e.target.value })}
-              required
-            >
-              <MenuItem value="CASUAL">Casual Leave</MenuItem>
-              <MenuItem value="SICK">Sick / Medical Leave</MenuItem>
-              <MenuItem value="ANNUAL">Annual Leave / Vacation</MenuItem>
-              <MenuItem value="UNPAID">Unpaid Leave</MenuItem>
-            </TextField>
+      {/* APPLY LEAVE DIALOG */}
+      <Dialog open={leaveDialogOpen} onClose={() => setLeaveDialogOpen(false)} maxWidth="sm" fullWidth PaperProps={{ sx: { borderRadius: 3 } }}>
+        <DialogTitle sx={{ fontWeight: 800, pb: 1 }}>Apply for Leave / Time Off</DialogTitle>
+        <form onSubmit={handleApplyLeave}>
+          <DialogContent dividers>
+            <Box sx={{ display: "grid", gap: 2.5, mt: 0.5 }}>
+              <TextField
+                select
+                fullWidth
+                required
+                label="Leave Type"
+                value={leaveForm.leaveType}
+                onChange={(e) => setLeaveForm({ ...leaveForm, leaveType: e.target.value })}
+              >
+                <MenuItem value="CASUAL">Casual Leave</MenuItem>
+                <MenuItem value="SICK">Sick Leave</MenuItem>
+                <MenuItem value="ANNUAL">Annual / Privilege Leave</MenuItem>
+                <MenuItem value="UNPAID">Unpaid Leave (LWP)</MenuItem>
+              </TextField>
 
-            <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, gap: 2 }}>
+              <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 2 }}>
+                <TextField
+                  type="date"
+                  fullWidth
+                  required
+                  label="Start Date"
+                  InputLabelProps={{ shrink: true }}
+                  value={leaveForm.startDate}
+                  onChange={(e) => setLeaveForm({ ...leaveForm, startDate: e.target.value })}
+                />
+                <TextField
+                  type="date"
+                  fullWidth
+                  required
+                  label="End Date"
+                  InputLabelProps={{ shrink: true }}
+                  value={leaveForm.endDate}
+                  onChange={(e) => setLeaveForm({ ...leaveForm, endDate: e.target.value })}
+                />
+              </Box>
+
               <TextField
-                type="date"
-                label="Start Date"
                 fullWidth
-                size="small"
-                InputLabelProps={{ shrink: true }}
-                value={leaveForm.startDate}
-                onChange={(e) => setLeaveForm({ ...leaveForm, startDate: e.target.value })}
                 required
-              />
-              <TextField
-                type="date"
-                label="End Date"
-                fullWidth
-                size="small"
-                InputLabelProps={{ shrink: true }}
-                value={leaveForm.endDate}
-                onChange={(e) => setLeaveForm({ ...leaveForm, endDate: e.target.value })}
-                required
+                multiline
+                rows={3}
+                label="Reason / Purpose"
+                placeholder="Briefly state the reason for your time off..."
+                value={leaveForm.reason}
+                onChange={(e) => setLeaveForm({ ...leaveForm, reason: e.target.value })}
               />
             </Box>
-
-            <TextField
-              label="Reason for Absence"
-              multiline
-              rows={3}
-              fullWidth
-              size="small"
-              placeholder="State the reason for your leave request..."
-              value={leaveForm.reason}
-              onChange={(e) => setLeaveForm({ ...leaveForm, reason: e.target.value })}
-              required
-            />
-          </Box>
-        </DialogContent>
-        <DialogActions sx={{ px: 3, py: 2 }}>
-          <Button onClick={() => setLeaveDialogOpen(false)} color="inherit">
-            Cancel
-          </Button>
-          <Button
-            type="submit"
-            form="apply-leave-form"
-            variant="contained"
-            disabled={submittingLeave}
-            sx={{ fontWeight: 700 }}
-          >
-            {submittingLeave ? <CircularProgress size={20} /> : "Submit Application"}
-          </Button>
-        </DialogActions>
+          </DialogContent>
+          <DialogActions sx={{ px: 3, py: 2 }}>
+            <Button onClick={() => setLeaveDialogOpen(false)} color="inherit">
+              Cancel
+            </Button>
+            <Button type="submit" variant="contained" disabled={submittingLeave} sx={{ fontWeight: 700 }}>
+              {submittingLeave ? <CircularProgress size={20} /> : "Submit Leave Request"}
+            </Button>
+          </DialogActions>
+        </form>
       </Dialog>
     </Box>
   );
 }
-export default EmployeeAttendanceLeavePage;

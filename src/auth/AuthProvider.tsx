@@ -93,10 +93,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       lastFetchTimeRef.current = Date.now();
       const me = await authService.getAuthMe();
+      const hasEmployeePortal =
+        me?.portalAccess?.includes("EMPLOYEE_PORTAL_ACCESS") ||
+        me?.permissions?.some((p) => p.code === "EMPLOYEE_PORTAL_ACCESS");
+      if (!hasEmployeePortal) {
+        authService.logout();
+        applyAuthMe(null);
+        return null;
+      }
       applyAuthMe(me);
       return me;
     } catch (err: any) {
-      if (err?.response?.status === 401) {
+      if (err?.response?.status === 401 || err?.response?.status === 403) {
         authService.logout();
         applyAuthMe(null);
       }

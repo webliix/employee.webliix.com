@@ -49,7 +49,9 @@ import {
   type AttendanceRecord,
   type LeaveBalance,
   type LeaveRequest,
+  type ShiftInfo,
 } from "../services/employeeSelfApi";
+import { formatDateSafe, formatElapsedSince, resolveShiftInfo } from "../utils/shiftUtils";
 import { useAuth } from "../auth/AuthProvider";
 import { usePermissions } from "../auth/usePermissions";
 import { EmployeeDashboardSkeleton } from "../components/common/EmployeeDashboardSkeleton";
@@ -69,6 +71,8 @@ export function EmployeeDashboardPage() {
   const [todayAttendance, setTodayAttendance] = useState<AttendanceRecord | null>(null);
   const [attendanceStatus, setAttendanceStatus] = useState<string>("NOT_CLOCKED_IN");
   const [recentAttendance, setRecentAttendance] = useState<AttendanceRecord[]>([]);
+  const [shiftInfo, setShiftInfo] = useState<ShiftInfo | null>(null);
+  const [liveElapsed, setLiveElapsed] = useState<string>("00:00:00");
   const [leaveBalances, setLeaveBalances] = useState<LeaveBalance[]>([]);
   const [leaves, setLeaves] = useState<LeaveRequest[]>([]);
 
@@ -99,7 +103,7 @@ export function EmployeeDashboardPage() {
       if (can("PROJECTS_VIEW")) {
         promises.push(projectApi.getMyProjects().catch(() => []));
       }
-      if (can("TICKETS_VIEW")) {
+      if (can("TICKETS_VIEW") || can("EMPLOYEE_PORTAL_ACCESS")) {
         promises.push(ticketApi.getMyTickets().catch(() => []));
       }
       if (can("WORKLOGS_VIEW") || can("WORKLOGS_SUBMIT")) {
@@ -116,6 +120,9 @@ export function EmployeeDashboardPage() {
         setTodayAttendance(r1.value.today);
         setAttendanceStatus(r1.value.status || "NOT_CLOCKED_IN");
         setRecentAttendance(Array.isArray(r1.value.recent) ? r1.value.recent : []);
+        if (r1.value.shift) {
+          setShiftInfo(resolveShiftInfo(r1.value.shift, null));
+        }
       }
 
       const r2 = results[2];
@@ -167,6 +174,15 @@ export function EmployeeDashboardPage() {
   useEffect(() => {
     loadData();
   }, []);
+
+  useEffect(() => {
+    if (attendanceStatus !== "CLOCKED_IN" || !todayAttendance?.checkInTime) return;
+    setLiveElapsed(formatElapsedSince(todayAttendance.checkInTime));
+    const timer = setInterval(() => {
+      setLiveElapsed(formatElapsedSince(todayAttendance.checkInTime));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [attendanceStatus, todayAttendance?.checkInTime]);
 
   const handleClockIn = async () => {
     setClockLoading(true);
@@ -828,66 +844,86 @@ export function EmployeeDashboardPage() {
             </Button>
           </Box>
 
-          {/* Quick Real Attendance Clock Bar */}
-          <Box
-            sx={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              flexWrap: "wrap",
-              gap: 2,
-              bgcolor: "#f8fafc",
-              p: 2,
-              borderRadius: "8px",
-              border: "1px solid #f1f5f9",
-              mb: 3,
-            }}
-          >
-            <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
-              <AccessTimeIcon sx={{ color: attendanceStatus === "CLOCKED_IN" ? "#10b981" : "#64748b" }} />
-              <Box>
-                <Typography variant="body2" fontWeight={800} color="#0f172a">
-                  Shift Status:{" "}
-                  <Typography component="span" fontWeight={900} color={attendanceStatus === "CLOCKED_IN" ? "#10b981" : "#64748b"}>
-                    {attendanceStatus === "CLOCKED_IN" ? "Clocked In (Active Duty)" : "Not Clocked In"}
-                  </Typography>
-                </Typography>
-                <Typography variant="caption" color="text.secondary">
-                  {todayAttendance?.checkInTime
-                    ? `Clocked in at ${new Date(todayAttendance.checkInTime).toLocaleTimeString()}`
-                    : "Ready to start your workday?"}
-                </Typography>
-              </Box>
-            </Box>
-
-            {attendanceStatus === "CLOCKED_IN" ? (
-              <Button
-                variant="outlined"
-                color="error"
-                disabled={clockLoading}
-                onClick={handleClockOut}
-                sx={{ borderRadius: "8px", fontWeight: 800, textTransform: "none", px: 2.5 }}
-              >
-                {clockLoading ? "Clocking out..." : "Clock Out"}
-              </Button>
-            ) : (
-              <Button
-                variant="contained"
-                disabled={clockLoading}
-                onClick={handleClockIn}
+          {/* Quick Real Attendance & Shift Schedule Clock Bar */}
+          {(() => {
+            const activeShift = resolveShiftInfo(shiftInfo, profile);
+            const isClockedIn = attendanceStatus === "CLOCKED_IN";
+            const isClockedOut = attendanceStatus === "CLOCKED_OUT";
+            return (
+              <Box
                 sx={{
-                  bgcolor: "#10b981",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  flexWrap: "wrap",
+                  gap: 2,
+                  bgcolor: "#f8fafc",
+                  p: 2,
                   borderRadius: "8px",
-                  fontWeight: 800,
-                  textTransform: "none",
-                  px: 2.5,
-                  "&:hover": { bgcolor: "#059669" },
+                  border: "1px solid #f1f5f9",
+                  mb: 3,
                 }}
               >
-                {clockLoading ? "Clocking in..." : "Clock In"}
-              </Button>
-            )}
-          </Box>
+                <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
+                  <AccessTimeIcon sx={{ color: isClockedIn ? "#10b981" : isClockedOut ? "#3b82f6" : "#64748b" }} />
+                  <Box>
+                    <Box sx={{ display: "flex", alignItems: "center", gap: 1, flexWrap: "wrap" }}>
+                      <Typography variant="body2" fontWeight={800} color="#0f172a">
+                        {activeShift.shiftName} ({activeShift.shiftStartTime} – {activeShift.shiftEndTime})
+                      </Typography>
+                      <Chip
+                        label={activeShift.workMode}
+                        size="small"
+                        sx={{ height: 20, fontSize: "0.68rem", fontWeight: 800, bgcolor: "#e0f2fe", color: "#0369a1" }}
+                      />
+                    </Box>
+                    <Typography variant="caption" color="text.secondary" display="block">
+                      {isClockedIn
+                        ? `Clocked in at ${todayAttendance?.checkInTime ? new Date(todayAttendance.checkInTime).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "—"} • Active duty: ${liveElapsed}`
+                        : isClockedOut
+                        ? `Shift completed (${todayAttendance?.workingHours ? `${todayAttendance.workingHours.toFixed(2)} hrs logged` : "Checked out"})`
+                        : `Schedule: ${activeShift.shiftWorkDays} (${activeShift.shiftTimezone})`}
+                    </Typography>
+                  </Box>
+                </Box>
+
+                {isClockedIn ? (
+                  <Button
+                    variant="outlined"
+                    color="error"
+                    disabled={clockLoading}
+                    onClick={handleClockOut}
+                    sx={{ borderRadius: "8px", fontWeight: 800, textTransform: "none", px: 2.5 }}
+                  >
+                    {clockLoading ? "Clocking out..." : "Clock Out"}
+                  </Button>
+                ) : isClockedOut ? (
+                  <Chip
+                    label="Checked Out Today"
+                    color="success"
+                    size="small"
+                    sx={{ fontWeight: 800, borderRadius: "8px", px: 1 }}
+                  />
+                ) : (
+                  <Button
+                    variant="contained"
+                    disabled={clockLoading}
+                    onClick={handleClockIn}
+                    sx={{
+                      bgcolor: "#10b981",
+                      borderRadius: "8px",
+                      fontWeight: 800,
+                      textTransform: "none",
+                      px: 2.5,
+                      "&:hover": { bgcolor: "#059669" },
+                    }}
+                  >
+                    {clockLoading ? "Clocking in..." : "Clock In"}
+                  </Button>
+                )}
+              </Box>
+            );
+          })()}
 
           {/* Leave Balances Quick Chips */}
           {leaveBalances.length > 0 && (
@@ -933,7 +969,7 @@ export function EmployeeDashboardPage() {
                   recentAttendance.slice(0, 5).map((rec) => (
                     <TableRow key={rec.id} sx={{ "&:hover": { bgcolor: "#fafafa" } }}>
                       <TableCell sx={{ borderBottom: "1px solid #f8fafc", py: 1.5, fontWeight: 700, color: "#0f172a" }}>
-                        {rec.attendanceDate ? new Date(rec.attendanceDate).toLocaleDateString() : "Today"}
+                        {rec.attendanceDate ? formatDateSafe(rec.attendanceDate) : "Today"}
                       </TableCell>
                       <TableCell sx={{ borderBottom: "1px solid #f8fafc", color: "#475569", fontWeight: 600 }}>
                         {rec.checkInTime ? new Date(rec.checkInTime).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "—"}
@@ -1061,7 +1097,7 @@ export function EmployeeDashboardPage() {
               >
                 <MenuItem value="CASUAL">Casual Leave</MenuItem>
                 <MenuItem value="SICK">Sick Leave</MenuItem>
-                <MenuItem value="PAID">Privilege / Paid Leave</MenuItem>
+                <MenuItem value="ANNUAL">Annual / Privilege Leave</MenuItem>
                 <MenuItem value="UNPAID">Leave Without Pay (LWP)</MenuItem>
               </TextField>
 

@@ -29,6 +29,7 @@ import FileDownloadOutlinedIcon from "@mui/icons-material/FileDownloadOutlined";
 import { http } from "../../../services/http";
 import { tokens } from "../../../theme/tokens";
 import { Can } from "../../../components/Can";
+import { usePermissions } from "../../../auth/usePermissions";
 import { formatPortalCurrency } from "../../../utils/currency";
 
 export interface ExpenseItem {
@@ -47,6 +48,11 @@ export interface ExpenseItem {
 }
 
 export function ExpensesPage() {
+  const { can } = usePermissions();
+  const canManageAllExpenses = can("EXPENSES_VIEW");
+  const canCreateOrgExpense = can("EXPENSES_CREATE");
+  const canSubmitExpense = canCreateOrgExpense || can("EMPLOYEE_PORTAL_ACCESS");
+
   const [expenses, setExpenses] = useState<ExpenseItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -68,19 +74,28 @@ export function ExpensesPage() {
     setLoading(true);
     setError(null);
     try {
-      const params: any = { page, size: rowsPerPage };
-      if (statusFilter !== "ALL") params.status = statusFilter;
-      const res = await http.get("/api/v1/expenses", { params });
-      const data = res.data?.data;
-      if (data?.content) {
-        setExpenses(data.content);
-        setTotalElements(data.totalElements || 0);
-      } else if (Array.isArray(data)) {
-        setExpenses(data);
-        setTotalElements(data.length);
+      if (canManageAllExpenses) {
+        const params: any = { page, size: rowsPerPage };
+        if (statusFilter !== "ALL") params.status = statusFilter;
+        const res = await http.get("/api/v1/expenses", { params });
+        const data = res.data?.data;
+        if (data?.content) {
+          setExpenses(data.content);
+          setTotalElements(data.totalElements || 0);
+        } else if (Array.isArray(data)) {
+          setExpenses(data);
+          setTotalElements(data.length);
+        } else {
+          setExpenses([]);
+          setTotalElements(0);
+        }
       } else {
-        setExpenses([]);
-        setTotalElements(0);
+        const res = await http.get("/api/v1/employee/me/expenses");
+        const rawList: ExpenseItem[] = Array.isArray(res.data?.data) ? res.data.data : [];
+        const filtered = statusFilter === "ALL" ? rawList : rawList.filter((item) => item.status === statusFilter);
+        setTotalElements(filtered.length);
+        const start = page * rowsPerPage;
+        setExpenses(filtered.slice(start, start + rowsPerPage));
       }
     } catch (err: any) {
       setError(err?.response?.data?.message || "Failed to load expenses");
@@ -91,13 +106,14 @@ export function ExpensesPage() {
 
   useEffect(() => {
     fetchExpenses();
-  }, [page, rowsPerPage, statusFilter]);
+  }, [page, rowsPerPage, statusFilter, canManageAllExpenses]);
 
   const handleCreate = async () => {
     if (!createAmount || isNaN(Number(createAmount))) return;
     setSubmitting(true);
     try {
-      await http.post("/api/v1/expenses", {
+      const endpoint = canCreateOrgExpense ? "/api/v1/expenses" : "/api/v1/employee/me/expenses";
+      await http.post(endpoint, {
         title: createVendor ? `${createCategory} - ${createVendor}` : createCategory,
         category: createCategory,
         amount: Number(createAmount),
@@ -190,7 +206,7 @@ export function ExpensesPage() {
               Export Report
             </Button>
           </Can>
-          <Can permission="EXPENSES_CREATE">
+          {canSubmitExpense && (
             <Button
               variant="contained"
               startIcon={<AddIcon />}
@@ -203,9 +219,9 @@ export function ExpensesPage() {
                 "&:hover": { bgcolor: tokens.colors.primary[700] },
               }}
             >
-              Record Expense
+              {canCreateOrgExpense ? "Record Expense" : "Submit Reimbursement"}
             </Button>
-          </Can>
+          )}
         </Box>
       </Box>
 

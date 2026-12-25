@@ -1,6 +1,16 @@
 import { http } from "./http";
 import type { EmployeeProfile } from "./authService";
 
+export interface ShiftInfo {
+  shiftName: string;
+  shiftStartTime: string;
+  shiftEndTime: string;
+  shiftWorkDays: string;
+  workMode: string;
+  shiftTimezone: string;
+  shiftNotes?: string;
+}
+
 export interface AttendanceRecord {
   id: number;
   attendanceDate: string;
@@ -8,12 +18,16 @@ export interface AttendanceRecord {
   checkOutTime?: string;
   status: "PRESENT" | "ABSENT" | "HALF_DAY" | "ON_LEAVE" | "LATE";
   workingHours?: number;
+  notes?: string;
+  employeeName?: string;
+  employeeCode?: string;
 }
 
 export interface AttendanceStatusResponse {
   today: AttendanceRecord | null;
-  status: "NOT_CLOCKED_IN" | "CLOCKED_IN" | "CLOCKED_OUT" | "PRESENT" | "ABSENT" | "HALF_DAY" | "ON_LEAVE";
+  status: "NOT_CLOCKED_IN" | "CLOCKED_IN" | "CLOCKED_OUT" | "PRESENT" | "ABSENT" | "HALF_DAY" | "ON_LEAVE" | "LATE";
   recent: AttendanceRecord[];
+  shift?: ShiftInfo;
 }
 
 export interface LeaveBalance {
@@ -44,13 +58,14 @@ export interface ApplyLeaveRequest {
 
 export interface EmployeeDashboardData {
   profile: EmployeeProfile;
+  shift?: ShiftInfo;
   permissions: string[];
   roles: string[];
   projectsCount: number;
   openTicketsCount: number;
   workLogsCount: number;
   todayAttendance: AttendanceRecord | null;
-  todayAttendanceStatus: "NOT_CLOCKED_IN" | "CLOCKED_IN" | "CLOCKED_OUT" | "PRESENT" | "ABSENT" | "HALF_DAY" | "ON_LEAVE";
+  todayAttendanceStatus: "NOT_CLOCKED_IN" | "CLOCKED_IN" | "CLOCKED_OUT" | "PRESENT" | "ABSENT" | "HALF_DAY" | "ON_LEAVE" | "LATE";
   leaveBalances: LeaveBalance[];
 }
 
@@ -60,18 +75,23 @@ export const employeeSelfApi = {
     return res.data?.data;
   },
 
+  async getShift(): Promise<ShiftInfo> {
+    const res = await http.get("/api/v1/employee/me/shift");
+    return res.data?.data;
+  },
+
   async getAttendance(): Promise<AttendanceStatusResponse> {
     const res = await http.get("/api/v1/employee/me/attendance");
     return res.data?.data;
   },
 
-  async clockIn(): Promise<AttendanceRecord> {
-    const res = await http.post("/api/v1/employee/me/attendance/clock-in", {});
+  async clockIn(notes?: string): Promise<AttendanceRecord> {
+    const res = await http.post("/api/v1/employee/me/attendance/clock-in", notes ? { notes } : {});
     return res.data?.data;
   },
 
-  async clockOut(): Promise<AttendanceRecord> {
-    const res = await http.post("/api/v1/employee/me/attendance/clock-out", {});
+  async clockOut(notes?: string): Promise<AttendanceRecord> {
+    const res = await http.post("/api/v1/employee/me/attendance/clock-out", notes ? { notes } : {});
     return res.data?.data;
   },
 

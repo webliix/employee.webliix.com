@@ -1,10 +1,8 @@
 import axios from "axios";
-
-// Default to backend server; can be customized via VITE_API_BASE_URL
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "https://webliix-crm-backend.onrender.com";
+import { apiConfig } from "../config/env";
 
 export const http = axios.create({
-  baseURL: API_BASE_URL,
+  baseURL: apiConfig.apiBaseUrl,
   timeout: 30000,
   headers: {
     "Content-Type": "application/json",

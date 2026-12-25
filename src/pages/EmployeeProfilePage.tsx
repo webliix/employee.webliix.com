@@ -31,6 +31,7 @@ import StarsIcon from "@mui/icons-material/Stars";
 import CheckCircleOutlineIcon from "@mui/icons-material/CheckCircleOutline";
 import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
 import DevicesOutlinedIcon from "@mui/icons-material/DevicesOutlined";
+import ScheduleOutlinedIcon from "@mui/icons-material/ScheduleOutlined";
 
 import { tokens } from "../theme/tokens";
 import {
@@ -296,6 +297,19 @@ export function EmployeeProfilePage() {
               <Box>
                 <Typography variant="caption" sx={{ color: "#94a3b8", display: "block", fontWeight: 600 }}>Emergency Contact</Typography>
                 <Typography variant="body2" fontWeight={700}>{profile?.emergencyContact || "Not on file"}</Typography>
+              </Box>
+            </Box>
+
+            <Box sx={{ display: "flex", alignItems: "flex-start", gap: 1.5 }}>
+              <ScheduleOutlinedIcon sx={{ color: tokens.colors.primary.main, mt: 0.25 }} />
+              <Box>
+                <Typography variant="caption" sx={{ color: "#94a3b8", display: "block", fontWeight: 600 }}>Assigned Shift &amp; Mode</Typography>
+                <Typography variant="body2" fontWeight={700}>
+                  {profile?.shiftName || "General Day Shift"} ({profile?.shiftStartTime || "09:30"} – {profile?.shiftEndTime || "18:30"})
+                </Typography>
+                <Typography variant="caption" color="text.secondary">
+                  {profile?.workMode || "ONSITE"} • {profile?.shiftTimezone || "Asia/Kolkata"} • {profile?.shiftWorkDays || "MON-SAT"}
+                </Typography>
               </Box>
             </Box>
           </Box>
