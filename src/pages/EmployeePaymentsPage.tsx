@@ -25,6 +25,7 @@ import CircularProgress from "@mui/material/CircularProgress";
 import { tokens } from "../theme/tokens";
 import { paymentSubmissionApi, type PaymentSubmission } from "../services/paymentSubmissionApi";
 import { projectApi, type Project } from "../services/projectApi";
+import { formatPortalCurrency } from "../utils/currency";
 
 export function EmployeePaymentsPage() {
   const [submissions, setSubmissions] = useState<PaymentSubmission[]>([]);
@@ -36,7 +37,7 @@ export function EmployeePaymentsPage() {
   // Form fields
   const [projectId, setProjectId] = useState<number | "">("");
   const [amount, setAmount] = useState<number | "">("");
-  const [currency, setCurrency] = useState("USD");
+  const [currency, setCurrency] = useState("INR");
   const [paymentDate, setPaymentDate] = useState(new Date().toISOString().split("T")[0]);
   const [paymentMethod, setPaymentMethod] = useState("BANK_TRANSFER");
   const [referenceNumber, setReferenceNumber] = useState("");
@@ -162,7 +163,7 @@ export function EmployeePaymentsPage() {
                     <TableRow key={sub.id} hover>
                       <TableCell sx={{ fontWeight: 600 }}>{sub.paymentDate}</TableCell>
                       <TableCell>{sub.projectName || sub.customerName || "General Collection"}</TableCell>
-                      <TableCell sx={{ fontWeight: 700 }}>{sub.currency} {sub.amount.toLocaleString()}</TableCell>
+                      <TableCell sx={{ fontWeight: 700 }}>{formatPortalCurrency(sub.amount, sub.currency || "INR")}</TableCell>
                       <TableCell>{sub.paymentMethod || "N/A"}</TableCell>
                       <TableCell>{sub.referenceNumber || "-"}</TableCell>
                       <TableCell>
@@ -198,11 +199,20 @@ export function EmployeePaymentsPage() {
                 labelId="pay-project-select-label"
                 value={projectId}
                 label="Associated Project"
-                onChange={(e) => setProjectId(e.target.value as any)}
+                onChange={(e) => {
+                  const nextId = e.target.value as any;
+                  setProjectId(nextId);
+                  const matchedProj = projects.find((p) => p.id === Number(nextId));
+                  if (matchedProj?.currency) {
+                    setCurrency(matchedProj.currency.toUpperCase());
+                  }
+                }}
               >
                 <MenuItem value=""><em>None / Unassigned</em></MenuItem>
                 {projects.map((p) => (
-                  <MenuItem key={p.id} value={p.id}>{p.projectName}</MenuItem>
+                  <MenuItem key={p.id} value={p.id}>
+                    {p.projectName} ({p.currency || "INR"})
+                  </MenuItem>
                 ))}
               </Select>
             </FormControl>
@@ -225,10 +235,14 @@ export function EmployeePaymentsPage() {
                   label="Currency"
                   onChange={(e) => setCurrency(e.target.value)}
                 >
-                  <MenuItem value="USD">USD</MenuItem>
-                  <MenuItem value="INR">INR</MenuItem>
-                  <MenuItem value="EUR">EUR</MenuItem>
-                  <MenuItem value="GBP">GBP</MenuItem>
+                  <MenuItem value="INR">INR (₹)</MenuItem>
+                  <MenuItem value="USD">USD ($)</MenuItem>
+                  <MenuItem value="EUR">EUR (€)</MenuItem>
+                  <MenuItem value="GBP">GBP (£)</MenuItem>
+                  <MenuItem value="AED">AED</MenuItem>
+                  <MenuItem value="AUD">AUD (A$)</MenuItem>
+                  <MenuItem value="CAD">CAD (C$)</MenuItem>
+                  <MenuItem value="SGD">SGD (S$)</MenuItem>
                 </Select>
               </FormControl>
             </Box>
